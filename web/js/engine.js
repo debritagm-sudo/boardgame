@@ -183,7 +183,7 @@ export function interestCost(D, s, p) {
 // ---------------------------------------------------------------- money
 
 // Pay a cost. There is no bankruptcy: if cash runs short, loan notes are taken automatically.
-function pay(s, pi, amount, why) {
+export function pay(s, pi, amount, why) {
   const p = s.players[pi];
   if (amount <= 0) return;
   p.cash -= amount;
@@ -873,7 +873,7 @@ const HANDLERS = {
 function takeSale(D, s, pi, id, hidden) {
   const p = s.players[pi];
   const card = D.sale[id];
-  pay(s, pi, saleCost(card), card.name);
+  pay(s, pi, saleCost(card), hidden ? 'a scouted sale' : card.name);
   p.sales.push({ uid: s.nextUid++, id, logs: { ...card.logs }, deadline: s.round + card.term - 1, bond: card.bond, hidden });
   if (!hidden) log(s, `${p.name} bought ${card.name} (${saleVolume(card.logs)} loads) for $${card.stumpage}k stumpage + $${card.bond}k bond.`, 'action');
 }

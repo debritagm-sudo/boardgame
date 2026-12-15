@@ -48,9 +48,13 @@ function credit(s, p, st) {
 
 // How much a strategy likes a sale (from sale_score in the simulator; prices are the best mill prices in this game).
 export function saleScore(D, s, p, st, id) {
-  const card = D.sale[id];
+  return scoreSale(D, p, st, D.sale[id], (sp) => bestPrice(D, s, sp));
+}
+
+// The same formula with any prices: sale has logs, density, ground, type and stumpage; priceOf(species) gives a price.
+export function scoreSale(D, p, st, card, priceOf) {
   const v = vol(card.logs);
-  const gross = Object.entries(card.logs).reduce((a, [sp, n]) => a + bestPrice(D, s, sp) * n, 0);
+  const gross = Object.entries(card.logs).reduce((a, [sp, n]) => a + priceOf(sp) * n, 0);
   const margin = (gross - card.stumpage) / v;
   const r = crewRate(D, p, card.density);
   if (st.swOnly && (card.logs.sw || 0) < v * 0.6) return -1;
