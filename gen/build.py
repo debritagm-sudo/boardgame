@@ -1,10 +1,24 @@
-import json, math, os, sys
+import json, math, os, shutil, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from common import page, header, grid
 import sales, equipment, others
+from data import GAME, RULES, ROOT, word, mills_header_note
+import check
+
+_problems = check.problems()
+if _problems:
+    sys.exit("Fix these in data/*.json, then run again:\n  " + "\n  ".join(_problems))
 
 OUT = os.environ.get("CARDS_OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cards"))
 boards = {}
+
+# ---- art: copy every art/*.jpg next to the cards (cards/art/) so the sheets can show it ----
+os.makedirs(os.path.join(OUT, "art"), exist_ok=True)
+for fn in sorted(os.listdir(os.path.join(ROOT, "art"))):
+    if fn.endswith(".jpg"):
+        src, dst = os.path.join(ROOT, "art", fn), os.path.join(OUT, "art", fn)
+        if not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read():
+            shutil.copyfile(src, dst)
 
 
 def write(fname, title, w, h, body, css=""):
@@ -21,10 +35,11 @@ def gh(n, cols, ch, gap):  # grid height
 # ---- timber sales ----
 cards = sales.build()
 sale_files = []
-for key, label, *_ in sales.TYPES:
+for key, st in GAME["saleTypes"].items():
+    label = st["name"]
     cs = [c for c in cards if c["type"] == key]
     cols = 6
-    h = 36 + 42 + 22 + gh(len(cs), cols, 420, 32) + 36 + 14
+    h = 36 + 42 + 22 + gh(len(cs), cols, 420, 32) + 36 - 4  # trimmed to fit on the design canvas
     fname = f"Sales-{key}.dc.html"
     write(fname, f"{label} sales", 2000, h,
           header(f"{label} · {len(cs)} cards", "Timber sale deck · each card unique") + grid([sales.card(c) for c in cs], cols),
@@ -41,31 +56,31 @@ write("Cards-Equipment.dc.html", "Equipment cards, every face", 2000, h,
 wc = [others.weather_card(w) for w in others.WEATHER]
 h = 36 + 42 + 22 + gh(len(wc), 6, 308, 32) + 36 + 18
 write("Cards-Weather.dc.html", "Weather cards, every type", 1500, h,
-      header("Weather · 11 card types, 40 cards", "Badge = copies in the deck") + grid(wc, 6, 20, 220), others.WEATHER_CSS)
+      header(f"Weather · {len(wc)} card types, {sum(w['count'] for w in GAME['weather'])} cards", "Badge = copies in the deck") + grid(wc, 6, 20, 220), others.WEATHER_CSS)
 
 # ---- events ----
 ev = [others.ev_card(e) for e in others.EVENTS]
 h = 36 + 42 + 22 + gh(len(ev), 4, 190, 32) + 36 + 10
 write("Cards-Events.dc.html", "Market event cards", 2000, h,
-      header("Market events · 20 cards (draft)", "14 forecasts, 6 breaking news") + grid(ev, 4, 24, 460), others.WEATHER_CSS)
+      header(f"Market events · {len(ev)} cards (draft)", f"{sum(e[0] == 'F' for e in others.EVENTS)} forecasts, {sum(e[0] == 'B' for e in others.EVENTS)} breaking news") + grid(ev, 4, 24, 460), others.WEATHER_CSS)
 
 # ---- conditions ----
 cd = [others.cond_card(c) for c in others.CONDITIONS]
 h = 36 + 42 + 22 + gh(len(cd), 4, 190, 32) + 36 + 10
 write("Cards-Conditions.dc.html", "Market condition cards", 2000, h,
-      header("Market conditions · 10 cards (draft)", "Two dealt face up at setup") + grid(cd, 4, 24, 460), others.WEATHER_CSS)
+      header(f"Market conditions · {len(cd)} cards (draft)", f"{word(RULES['marketConditionsDrawn']).capitalize()} dealt face up at setup") + grid(cd, 4, 24, 460), others.WEATHER_CSS)
 
 # ---- awards ----
 aw = [others.award_card(a) for a in others.AWARDS]
-h = 36 + 42 + 22 + 308 + 36 + 18
+h = 36 + 42 + 22 + gh(len(aw), 6, 308, 32) + 36 + 18
 write("Cards-Awards.dc.html", "End-game award cards", 1500, h,
-      header("End-game awards · 6 cards (draft)", "Three dealt face up at setup") + grid(aw, 6, 20, 220), others.WEATHER_CSS)
+      header(f"End-game awards · {len(aw)} cards (draft)", f"{word(RULES['awards']['drawn']).capitalize()} dealt face up at setup") + grid(aw, 6, 20, 220), others.WEATHER_CSS)
 
 # ---- mills ----
 ml = [others.mill_board(m) for m in others.MILLS]
 h = 36 + 42 + 22 + gh(len(ml), 5, 500, 40) + 36 + 14
 write("Cards-Mills.dc.html", "Mill boards", 2590, h,
-      header("Mill boards · 6 hardwood, 4 softwood (draft)", "2 players: 1 hardwood + 1 softwood · 3–4 players: 2 hardwood + 1 softwood") + grid(ml, 5, 32, 470), others.MILL_CSS)
+      header(f"Mill boards · {sum(m[1] == 'hard' for m in others.MILLS)} hardwood, {sum(m[1] == 'soft' for m in others.MILLS)} softwood (draft)", mills_header_note()) + grid(ml, 5, 32, 470), others.MILL_CSS)
 
 # ---- player aid ----
 write("Cards-PlayerAid.dc.html", "Player aid", 520, 36 + 42 + 22 + 600 + 36 + 14,
@@ -88,7 +103,11 @@ def place(files, page_id, cols):
         if i and i % cols == 0:
             x, y = 0, y + rowh + 120
             rowh = 0
-        c["boards"][f] = dict(x=x, y=y, w=b["w"], h=b["h"], title=b["title"], page=page_id)
+        old = c["boards"].get(f)
+        if old:  # already on the canvas: keep where people put it, update size and title only
+            old.update(w=b["w"], h=b["h"], title=b["title"])
+        else:
+            c["boards"][f] = dict(x=x, y=y, w=b["w"], h=b["h"], title=b["title"], page=page_id)
         if f not in c["order"]:
             c["order"].append(f)
         x += b["w"] + 80

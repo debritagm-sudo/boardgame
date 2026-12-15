@@ -1,13 +1,8 @@
 """Shared pieces for the card generator: page shell, styles, SVG symbols."""
 
 INK = "#3B2A1E"
-SPECIES = {  # key: (label, color)
-    "map": ("Hard maple", "#F2C230"),
-    "oak": ("Red oak", "#C8432B"),
-    "wal": ("Walnut", "#6B3E26"),
-    "sw": ("Softwood", "#3FA34D"),
-}
-STUMP = {"sw": 1, "oak": 2, "map": 3, "wal": 6}
+from data import GAME
+SPECIES = {k: (v["name"], v["color"]) for k, v in GAME["species"].items()}  # key: (label, color)
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">'
          '<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">')
