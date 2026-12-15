@@ -26,7 +26,14 @@
   "_wetGround": "Working shut-down ground: output multiplier and reputation lost per month. Half output rounds down to whole loads, minimum 1 (as in the simulator). Forwarders (low ground impact) use their own two numbers. Design doc: forwarders work at full output but still lose 1 reputation. The simulator's default was half output and no reputation loss for forwarders.",
 
   "contracts": {"missedDeadlineReputationLoss": 1, "forfeitBond": true, "extensionFee": 2, "extensionSeasons": 1},
-  "_contracts": "Missing a sale's term forfeits its bond and costs reputation. PLACEHOLDER: the design doc gives no amounts for the reputation loss or the extension fee; an extension adds this many seasons to the term.",
+  "_contracts": "Missing a sale's term forfeits its bond and costs reputation. PLACEHOLDER: the design doc gives no amounts for the reputation loss or the extension fee; an extension adds this many seasons to the term. In the computer game the landowner then takes the sale back (its remaining wood is lost).",
+
+  "deerSeason": {"fall": [3], "winter": [1]},
+  "_deerSeason": "Months (1 to 3 within the season) when sales marked for deer season can't be worked. The cards say 'no work Nov–Dec': fall month 3 and winter month 1. (The simulator blocked fall months 2 and 3.) If you change this, also change the sentence in gen/sales.py.",
+
+  "systemFit": true,
+  "_systemFit": "true: forwarder crews must buck in the woods (chainsaw or processor) and skidder crews at the landing (chainsaw or slasher), so you can't buy a machine that breaks that. false: any mix works (as in the simulator).",
+
 
   "timberMarket": {"size": 4, "refreshPerSeason": 2, "discard": "oldest"},
   "_timberMarket": "Face-up sales on the central board. Each season this many leave and are replaced. discard: oldest (recommended in the design doc) or newest.",
@@ -44,8 +51,8 @@
   },
   "_millsByPlayerCount": "Mill boards drawn at setup. The 2-player hardwood capacity is the main lever on the small operator (design doc: about 13 slots).",
 
-  "millYard": {"spaces": 9, "quotaAt": 6, "slotsCovered": 3, "goodWeatherFill": 1},
-  "_millYard": "Mill yard track 0 to 8. Reaching the red space (quotaAt) covers this many delivery slots next season. Good-weather cards add goodWeatherFill to every yard.",
+  "millYard": {"spaces": 9, "quotaAt": 6, "slotsCovered": 3, "goodWeatherFill": 1, "fillPerQuarterFull": 1, "drainPerSeason": 2},
+  "_millYard": "Mill yard track 0 to 8. Good-weather cards add goodWeatherFill to every yard. In upkeep each yard rises fillPerQuarterFull for every quarter of its slots filled this season, then drops drainPerSeason (the mill saws its logs). A yard on or past quotaAt (the red space) covers slotsCovered delivery slots next season. PLACEHOLDER: the design doc doesn't say how fast yards fill or empty.",
 
   "marketConditionsDrawn": 2,
   "_marketConditionsDrawn": "Market condition cards dealt face up at setup.",
