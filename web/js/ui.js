@@ -3,10 +3,11 @@
 
 import {
   prepare, newGame, applyMove, turnOrder, seasonOf, yearOf, machineOptions, canTakeSale, saleCost, bestDelivery,
-  millCard, PROCESSES, PROCESS_NAMES, totalResale, machineResale, fuelCost,
+  millCard, PROCESSES, PROCESS_NAMES, totalResale, machineResale, fuelCost, crewRate, awardMeasure, millPrice,
 } from './engine.js';
 import { STRATEGIES, aiStep } from './ai.js';
 import * as C from './cards.js';
+import * as P from './pieces.js';
 
 const { esc, money } = C;
 const RULES_KEY = 'loggame.rules.v1';
@@ -25,7 +26,9 @@ const app = {
   deliverPlan: null,
   scoutPick: [],
   showLog: true,
+  zoom: null, // which card is shown full size
 };
+const millPriceOf = (ms, sp) => millPrice(app.D, app.s, ms, sp);
 
 const root = () => document.getElementById('app');
 const humans = (s) => s.players.map((p, i) => (p.kind === 'human' ? i : -1)).filter((i) => i >= 0);
@@ -74,8 +77,20 @@ function render() {
   if (app.screen === 'game') {
     const lg = document.querySelector('.log-list');
     if (lg) lg.scrollTop = lg.scrollHeight;
+    fitTable();
   }
 }
+
+// Shrink the table a little (down to 80%) when the window is too short to show it all.
+function fitTable() {
+  const t = document.querySelector('.table');
+  if (!t) return;
+  t.style.zoom = '';
+  if (window.innerWidth <= 1100) return;
+  const z = Math.max(0.8, Math.min(1, t.clientHeight / t.scrollHeight));
+  if (z < 0.995) t.style.zoom = z;
+}
+window.addEventListener('resize', fitTable);
 
 // ---------------------------------------------------------------- setup screen
 
@@ -196,10 +211,11 @@ function gameScreen() {
   if (hs.length === 1) app.viewer = hs[0];
   if (hs.length === 0) app.viewer = null;
 
-  const track = Array.from({ length: s.rules.seasons }, (_, r) => `<span class="track-cell ${r === s.round ? 'on' : r < s.round ? 'past' : ''}" style="background:${seasonOf(D, r).color}">Y${yearOf(r)} ${seasonOf(D, r).name}</span>`).join('');
+  const track = Array.from({ length: s.rules.seasons }, (_, r) => `<span class="track-cell ${r === s.round ? 'on' : r < s.round ? 'past' : ''}" style="background:${seasonOf(D, r).color}" title="Year ${yearOf(r)} ${seasonOf(D, r).name}">${r === s.round && !s.over ? P.cube('#FFC83D') : ''}Y${yearOf(r)} ${seasonOf(D, r).name.slice(0, 3)}</span>`).join('');
   const top = `<header class="topbar">
     <div class="title">Northeast Logging <span class="small">seed <code>${esc(s.seed)}</code>${rulesChanged() ? ' · custom rules' : ''}</span></div>
     <div class="track">${track}</div>
+    <div class="phase">${esc(phaseLabel(s))}</div>
     <div class="tools">
       <button data-do="undo" ${app.history.length ? '' : 'disabled'} title="Take back the last human move">Undo</button>
       <button data-do="toggle-log">${app.showLog ? 'Hide' : 'Show'} log</button>
@@ -207,10 +223,25 @@ function gameScreen() {
       <button data-do="replay" title="Start again with the same seed and players">Replay seed</button>
       <button data-do="quit">New game</button>
     </div></header>`;
-  return `${top}<div class="layout ${app.showLog ? '' : 'nolog'}">
-  <main class="board">${centralBoard()}${millsSection()}${playersSection()}</main>
+  const me = seatAtBottom();
+  const others = s.players.map((_, i) => i).filter((i) => i !== me);
+  return `${top}<div class="layout">
+  <main class="table">
+    <section class="opponents n${others.length}">${others.map((i) => playerMat(i, false)).join('')}</section>
+    ${centralBoard()}
+    <section class="mills">${s.mills.map((ms, mi) => C.millBoard(D, s, ms, mi)).join('')}</section>
+    ${playerMat(me, true)}
+  </main>
   <aside class="side">${s.over ? finalPanel() : decisionPanel()}${app.showLog ? logPanel() : ''}</aside>
-</div>`;
+</div>${app.zoom ? zoomModal() : ''}`;
+}
+
+// The company drawn big at the bottom of the table: the seat that is looking at the screen.
+function seatAtBottom() {
+  const { s } = app;
+  if (app.viewer !== null && app.viewer !== undefined) return app.viewer;
+  const hs = humans(s);
+  return hs.length ? hs[0] : 0;
 }
 
 const isMyAction = (type) => {
@@ -226,87 +257,129 @@ function centralBoard() {
     let footer = '';
     if (act) {
       const why = canTakeSale(D, s, pi, id);
-      footer = why ? `<div class="why">${esc(why)}</div>` : `<button class="buy" data-do="buySale" data-index="${index}">Buy for ${money(saleCost(D.sale[id]))}</button>`;
+      footer = why ? `<div class="why">${esc(why)}</div>` : `<button class="buy" data-do="buySale" data-index="${index}">Buy ${money(saleCost(D.sale[id]))}</button>`;
     }
-    return C.saleCard(D, id, { footer });
+    return C.miniSale(D, id, { footer });
   }).join('');
   const opts = act ? machineOptions(D, s, pi) : [];
   const lot = s.lot.map((card, index) => {
     const mine = opts.filter((o) => o.source === 'lot' && o.index === index);
-    return C.machineCard(D, card, { s, footer: act ? mine.map(machineButton).join('') : '' });
+    return C.miniMachine(D, card, { s, footer: act ? mine.map((o) => machineButton(o, true)).join('') : '' });
   }).join('');
-  const supply = opts.filter((o) => o.source === 'supply');
-  const supplyHtml = supply.length ? `<div class="supply"><b>Supply:</b> ${Object.entries(s.supply).map(([id, k]) => `${k} × ${esc(D.machine[id].name)}`).join(', ')}<div>${supply.map(machineButton).join('')}</div></div>`
-    : `<div class="supply small">Supply: ${Object.entries(s.supply).map(([id, k]) => `${k} × ${esc(D.machine[id].name)}`).join(', ')}</div>`;
 
   const season = seasonOf(D, s.round);
   const deck = s.weatherDecks[season.id];
   const left = {};
   for (const wi of deck) left[D.data.weather[wi].title] = (left[D.data.weather[wi].title] || 0) + 1;
-  const weather = [0, 1, 2].map((m) => C.weatherCard(D, s.weather[m], m)).join('');
+  const weather = [0, 1, 2].map((m) => C.miniWeather(D, s.weather[m], m)).join('');
   const events = [
-    ...s.activeEvents.map((ei) => C.eventCard(D, ei, D.data.marketEvents[ei].kind === 'forecast' ? 'In effect this season' : 'Breaking news · this season')),
-    ...(s.forecast !== null ? [C.eventCard(D, s.forecast, 'Forecast · next season')] : []),
-  ].join('') || '<p class="small">No market events in play.</p>';
-  return `<section class="central">
-  <div class="block"><h2>Timber market</h2><p class="small">Buy a face-up sale, or scout: draw ${s.rules.scouting.draw}, keep ${s.rules.scouting.keepAtLeast}+. Deck: ${s.timberDeck.length} sales.</p><div class="cards">${market}</div></div>
-  <div class="block"><h2>Equipment lot</h2><p class="small">${s.rules.equipmentLot.refreshPerSeason} oldest leave each season. Deck: ${s.equipDeck.length} machines.</p><div class="cards">${lot || '<p class="small">Empty.</p>'}</div>${supplyHtml}</div>
-  <div class="block"><h2>This season's weather · ${season.name}</h2><p class="small">Still in the ${season.name.toLowerCase()} deck: ${Object.entries(left).map(([t, k]) => `${k} ${esc(t)}`).join(', ') || 'none'}.</p><div class="cards">${weather}</div></div>
-  <div class="block"><h2>Market</h2><div class="cards">${events}</div></div>
-  <div class="block"><h2>Market conditions</h2><div class="cards">${s.conditions.map((ci) => C.conditionCard(D, ci)).join('')}</div></div>
-  <div class="block"><h2>End-game awards</h2><div class="cards">${s.awards.map((ai) => C.awardCard(D, s, ai)).join('')}</div></div>
-</section>`;
+    ...s.activeEvents.map((ei) => C.tile(D.data.marketEvents[ei].kind, D.data.marketEvents[ei].title, D.data.marketEvents[ei].text, `event:${ei}:${D.data.marketEvents[ei].kind === 'forecast' ? 'In effect this season' : 'Breaking news · this season'}`, `<div class="tile-tag">${D.data.marketEvents[ei].kind === 'forecast' ? 'now' : 'breaking'}</div>`)),
+    ...(s.forecast !== null ? [C.tile('forecast next', D.data.marketEvents[s.forecast].title, D.data.marketEvents[s.forecast].text, `event:${s.forecast}:Forecast · next season`, '<div class="tile-tag">next season</div>')] : []),
+  ].join('');
+  const conditions = s.conditions.map((ci) => C.chip('condition', D.data.marketConditions[ci].title, `cond:${ci}`, '<span class="tile-tag">all game</span>')).join('');
+  const awards = s.awards.map((ai) => {
+    const a = D.data.awards[ai];
+    const vals = s.players.map((p) => awardMeasure(D, a, p, s));
+    const best = Math.max(...vals);
+    const lead = s.players.map((p, i) => (vals[i] === best ? P.disc(P.PLAYER_COLORS[i]) : '')).join('');
+    return C.chip('award', a.title, `award:${ai}`, `<span class="tile-tag">+${money(s.rules.awards.points)} ${lead}</span>`);
+  }).join('');
+  const dealer = s.rules.dealerOrder ? ` · dealer orders +${money(s.rules.dealerOrder.premium)}` : '';
+  return `<section class="central"><div class="crow">
+  <div class="zone market"><h2>Timber market <span class="small">deck ${s.timberDeck.length}</span></h2><div class="minis">${market}</div></div>
+  <div class="zone lot"><h2>Equipment lot <span class="small">deck ${s.equipDeck.length}${dealer}</span></h2><div class="minis">${lot || '<p class="small">Empty.</p>'}</div></div></div>
+  <div class="crow">
+  <div class="zone weather"><h2>${esc(season.name)} weather</h2><div class="minis">${weather}</div><div class="small deckleft">Still in deck: ${Object.entries(left).map(([t, k]) => `${k} ${esc(t)}`).join(', ') || 'none'}</div></div>
+  <div class="zone events"><h2>Market events</h2><div class="tiles">${events || '<span class="small">None yet.</span>'}</div></div>
+  <div class="zone conds"><h2>Conditions</h2><div class="chips-col">${conditions}</div></div>
+  <div class="zone awards"><h2>Awards <span class="small">leader</span></h2><div class="chips-col">${awards}</div></div>
+</div></section>`;
 }
 
-function machineButton(o) {
+function machineButton(o, short = false) {
   const { D } = app;
   const where = o.slot ? ` as ${PROCESS_NAMES[o.slot].toLowerCase()}` : '';
   const extra = [o.replaces.length ? `sells ${o.replaces.join(', ')} for ${money(o.refund)}` : '', o.emptied.length ? `leaves ${o.emptied.join(' and ')} empty` : ''].filter(Boolean).join('; ');
-  if (o.problem) return `<div class="why">${esc(o.problem)}</div>`;
+  if (o.problem) return `<div class="why" title="${esc(o.problem)}">${short ? 'Doesn’t fit your crew' : esc(o.problem)}</div>`;
   const args = o.source === 'lot' ? `data-index="${o.index}"` : `data-id="${o.id}"`;
-  return `<button class="buy" data-do="buyMachine" data-source="${o.source}" ${args} data-slot="${o.slot || ''}">Buy${where} for ${money(o.price)}${o.source === 'supply' ? ` (${esc(D.machine[o.id].name)})` : ''}</button>${extra ? `<div class="small">${esc(extra)}</div>` : ''}`;
+  const label = o.source === 'dealer' ? `Order ${esc(D.machine[o.id].name)}${where} · ${money(o.price)}` : `${short ? 'Buy' : 'Buy'}${where} ${money(o.price)}${o.source === 'supply' ? ` (${esc(D.machine[o.id].name)})` : ''}`;
+  return `<button class="buy" data-do="buyMachine" data-source="${o.source}" ${args} data-slot="${o.slot || ''}" title="${esc(extra)}">${label}</button>${extra && !short ? `<div class="small">${esc(extra)}</div>` : ''}`;
 }
 
-function millsSection() {
-  const { D, s } = app;
-  return `<section class="block"><h2>Mills</h2><div class="mills">${s.mills.map((ms) => C.millBoard(D, s, ms)).join('')}</div></section>`;
-}
-
-function playersSection() {
-  const { D, s } = app;
-  const order = turnOrder(s);
-  return `<section class="block"><h2>Companies</h2><div class="players">${s.players.map((p, i) => playerBoard(i, order.indexOf(i))).join('')}</div></section>`;
-}
-
-function playerBoard(pi, pos) {
+// A company's mat: coins, notes, reputation track, crew slots, landing and timber sales.
+function playerMat(pi, big) {
   const { D, s } = app;
   const p = s.players[pi];
-  const act = isMyAction('action') && s.pending.p === pi;
-  const active = s.pending && s.pending.p === pi;
+  const color = P.PLAYER_COLORS[pi];
+  const act = big && isMyAction('action') && s.pending.p === pi;
+  const active = s.pending && s.pending.p === pi && !s.over;
+  const first = turnOrder(s)[0] === pi;
+  const R = s.rules.reputation;
+  const rep = Array.from({ length: R.max - R.min + 1 }, (_, i) => i + R.min).map((v) => `<span class="rep">${v === p.rep ? P.disc(color) : v}</span>`).join('');
+  const F = s.rules.equipmentFinancing;
+  const purse = `<div class="purse">${P.cashPile(p.cash)}${P.notesPile('loan', p.loans, s.rules.loans.size)}${F ? P.notesPile('eq', p.eqNotes || 0, F.noteSize) : ''}</div>`;
   const seen = new Set();
   const crew = PROCESSES.map((proc) => {
     const mc = p.slots[proc];
-    if (mc && seen.has(mc.uid)) return `<div class="slotbox"><div class="slot-name">${PROCESS_NAMES[proc]}</div><div class="small">(same machine)</div></div>`;
+    const label = `<div class="slot-name">${PROCESS_NAMES[proc]}</div>`;
+    if (mc && seen.has(mc.uid)) return big ? `<div class="cslot same">${label}<div class="small">↖ same machine</div></div>` : '';
     if (mc) seen.add(mc.uid);
-    return `<div class="slotbox"><div class="slot-name">${PROCESS_NAMES[proc]}</div>${mc ? C.machineCard(D, mc, { compact: true, s, footer: act ? `<button data-do="sellMachine" data-slot="${proc}">Sell for ${money(machineResale(D, mc))}</button>` : '' }) : '<div class="empty-slot">empty</div>'}</div>`;
+    if (!mc) return big ? `<div class="cslot">${label}<div class="empty-slot">empty</div></div>` : `<span class="crew-chip empty"><i>${PROCESS_NAMES[proc]}</i> empty</span>`;
+    if (!big) return `<span class="crew-chip" data-zoom="machine:${mc.id}:${mc.side}" style="border-color:${D.machine[mc.id].ribbonColor}" title="${PROCESS_NAMES[proc]}: ${esc(D.machine[mc.id].name)}, ${D.machine[mc.id].rate} a month"><i>${PROCESS_NAMES[proc]}</i> ${esc(D.machine[mc.id].name)}${mc.id === 'proc' ? ' (fell + buck)' : ''}</span>`;
+    return `<div class="cslot">${label}${C.miniMachine(D, mc, { s, footer: act ? `<button data-do="sellMachine" data-slot="${proc}">Sell ${money(machineResale(D, mc))}</button>` : '' })}</div>`;
   }).join('');
+  const rateM = crewRate(D, p, 'M');
+  const showHidden = app.viewer === pi;
   const sales = p.sales.map((sale) => {
-    const footer = act ? `<button data-do="extend" data-uid="${sale.uid}">Extend ${s.rules.contracts.extensionSeasons} season for ${money(s.rules.contracts.extensionFee)}</button>` : '';
-    return sale.hidden && app.viewer !== pi ? C.hiddenSaleCard(sale, D, s) : C.saleCard(D, sale.id, { owned: sale, s, footer });
-  }).join('') || '<p class="small">No timber sales.</p>';
-  const landing = Object.entries(p.landing).map(([sp, k]) => `<span class="chip"><i class="dot" style="background:${D.data.species[sp].color}"></i>${k} ${esc(D.data.species[sp].name.toLowerCase())}</span>`).join('');
-  const R = s.rules.reputation;
-  const rep = Array.from({ length: R.max - R.min + 1 }, (_, i) => i + R.min).map((v) => `<span class="rep ${v === p.rep ? 'on' : ''}">${v}</span>`).join('');
-  return `<div class="player ${active ? 'active' : ''}">
-  <div class="phead"><h3>${esc(p.name)}</h3><span class="small">${p.kind === 'human' ? 'Human' : `Computer · ${esc(p.strategy)}`} · ${pos === 0 ? 'first player' : `turn ${pos + 1}`}${s.pending && s.pending.type === 'action' && !s.over ? ` · ${p.actionsLeft} action${p.actionsLeft === 1 ? '' : 's'} left` : ''}</span></div>
-  <div class="stats"><span class="stat"><b>${money(p.cash)}</b> cash</span><span class="stat"><b>${p.loans}</b> loan note${p.loans === 1 ? '' : 's'} (${money(p.loans * s.rules.loans.size)})</span><span class="stat"><b>${money(totalResale(D, p))}</b> machine resale</span></div>
-  <div class="reptrack"><span class="small">Reputation</span>${rep}</div>
-  <div class="small">Crew: ${C.crewSummary(D, p)}</div>
-  <div class="crew">${crew}</div>
-  <div class="small"><b>Landing</b> (cut, not yet delivered): ${landing}</div>
-  <div class="small">Harvested ${p.stats.harvested} · delivered ${p.stats.delivered} · maple and walnut delivered ${p.stats.specialty} · sales finished ${p.stats.finished}</div>
-  <div class="cards small-cards">${sales}</div>
+    if (sale.hidden && !showHidden) return big ? C.miniBack(D, sale, s) : `<span class="sale-chip back" title="Scouted sale, hidden">Scouted · due ${C.seasonLabel(D, sale.deadline)}</span>`;
+    if (!big) {
+      const c = D.sale[sale.id];
+      const v = Object.values(sale.logs).reduce((a, b) => a + b, 0);
+      return `<span class="sale-chip ${sale.deadline <= s.round ? 'due-now' : ''}" data-zoom="owned:${pi}:${sale.uid}" style="border-left-color:${D.data.saleTypes[c.type].color}">${esc(c.name)} · ${v} loads · due ${C.seasonLabel(D, sale.deadline)}</span>`;
+    }
+    const footer = act ? `<button data-do="extend" data-uid="${sale.uid}">Extend +${s.rules.contracts.extensionSeasons} · ${money(s.rules.contracts.extensionFee)}</button>` : '';
+    return C.miniSale(D, sale.id, { owned: sale, s, footer, zoom: `owned:${pi}:${sale.uid}` });
+  }).join('') || '<span class="small">No timber sales.</span>';
+  const landing = Object.values(p.landing).some(Boolean) ? P.woodPieces(D, p.landing, { max: big ? 12 : 8 }) : '<span class="small">empty</span>';
+  const who = `${p.kind === 'human' ? 'Human' : esc(p.strategy)}`;
+  const acts = s.pending && s.pending.type === 'action' && !s.over ? `<span class="pips" title="${p.actionsLeft} action${p.actionsLeft === 1 ? '' : 's'} left">${Array.from({ length: s.rules.actionsPerSeason }, (_, i) => `<i class="${i < p.actionsLeft ? 'on' : ''}"></i>`).join('')}</span>` : '';
+  return `<div class="mat ${big ? 'mine' : 'theirs'} ${active ? 'active' : ''}" style="--pc:${color}">
+  <div class="mat-head">${P.disc(color)}<h3>${esc(p.name)}</h3><span class="small">${who}</span>${first ? P.chainsaw() : ''}${acts}
+    <span class="mat-rate" title="Crew output per month: low / medium / high density">${crewRate(D, p, 'L')} / <b>${rateM}</b> / ${crewRate(D, p, 'H')} loads/mo</span></div>
+  <div class="mat-body">
+    <div class="mat-left">
+      <div class="purse-row">${purse}<div class="reptrack" title="Reputation ${p.rep}"><span class="small">Rep</span>${rep}</div>${big ? '' : `<div class="landing"><span class="small">Landing</span>${landing}</div>`}</div>
+      ${big ? `<div class="landing"><span class="small">Landing</span>${landing}</div>` : ''}
+      ${big ? `<div class="small stats">Cut ${p.stats.harvested} · delivered ${p.stats.delivered} · maple+walnut ${p.stats.specialty} · finished ${p.stats.finished} · resale ${money(totalResale(D, p))}</div>` : ''}
+    </div>
+    <div class="crew">${crew}</div>
+    <div class="sales ${big ? 'minis' : ''}">${sales}</div>
+  </div>
 </div>`;
+}
+
+
+// Click a card to see it full size.
+function zoomModal() {
+  const { D, s } = app;
+  const [kind, a, b, ...rest] = app.zoom.split(':');
+  let html = '';
+  if (kind === 'sale') html = C.saleCard(D, a);
+  else if (kind === 'owned') {
+    const sale = s.players[Number(a)].sales.find((x) => x.uid === Number(b));
+    html = sale ? C.saleCard(D, sale.id, { owned: sale, s }) : '';
+  } else if (kind === 'machine') html = C.machineCard(D, { id: a, side: b }, { s });
+  else if (kind === 'weather') html = C.weatherCard(D, Number(a), Number(b));
+  else if (kind === 'event') html = C.eventCard(D, Number(a), [b, ...rest].join(':'));
+  else if (kind === 'cond') html = C.conditionCard(D, Number(a));
+  else if (kind === 'award') html = C.awardCard(D, s, Number(a));
+  else if (kind === 'mill') {
+    const ms = s.mills[Number(a)];
+    const m = millCard(D, ms);
+    const rows = Object.keys(m.prices).map((sp) => `<tr><td><i class="dot" style="background:${D.data.species[sp].color}"></i> ${esc(D.data.species[sp].name)}</td><td>${money(m.prices[sp])} printed</td><td><b>${money(millPriceOf(ms, sp))}</b> now</td></tr>`).join('');
+    html = `<div class="mill-zoom">${C.millBoard(D, s, ms, a)}<table>${rows}</table><p class="small">${m.kind === 'softwood' ? 'Each slot holds 1 bundle or 5 sticks.' : 'Each slot holds 1 log.'} ${ms.used} loads delivered this season${ms.covered ? `; ${s.rules.millYard.slotsCovered} slots covered by quota` : ''}.</p></div>`;
+  }
+  return `<div class="zoom" data-do="unzoom"><div class="zoom-card">${html}<p class="small">Click anywhere to close.</p></div></div>`;
 }
 
 // ---------------------------------------------------------------- decisions
@@ -325,10 +398,10 @@ function decisionPanel() {
       return `<div class="panel decision">${head(`action ${pend.n} of ${R.actionsPerSeason}`)}${err}
       <p class="small">Buy a timber sale or a machine with the buttons on the cards, sell a machine from your crew, or:</p>
       <div class="row"><button data-do="scout">Scout (draw ${R.scouting.draw}, keep ${R.scouting.keepAtLeast}+)</button><button data-do="pass">Pass</button></div>
+      ${dealerSection(pend.p)}
       <h3>Free actions</h3>
-      <div class="row"><button data-do="loan">Take a loan (+${money(R.loans.size)})</button><button data-do="repay" ${p.loans && p.cash >= R.loans.size ? '' : 'disabled'}>Repay a loan (−${money(R.loans.size)})</button></div>
-      <p class="small">Extend a contract with the button on your sale. Short of cash? Payments take loan notes automatically.</p>
-      <p class="small">Cash ${money(p.cash)} · ${p.loans} loan notes · interest ${money(R.loans.interestPerSeason)} per note per season.</p></div>`;
+      <div class="row"><button data-do="loan">Take a loan (+${money(R.loans.size)})</button><button data-do="repay" ${p.loans && p.cash >= R.loans.size ? '' : 'disabled'}>Repay a loan (−${money(R.loans.size)})</button>${R.equipmentFinancing ? `<button data-do="repayEq" ${p.eqNotes && p.cash >= R.equipmentFinancing.noteSize ? '' : 'disabled'}>Repay an equipment note (−${money(R.equipmentFinancing.noteSize)})</button>` : ''}</div>
+      <p class="small">Extend a contract with the button on your sale. Short of cash? ${R.equipmentFinancing ? `A machine you can't pay for is financed: ${Math.round(R.equipmentFinancing.downPayment * 100)}% down, the rest in ${money(R.equipmentFinancing.noteSize)} equipment notes (${money(R.equipmentFinancing.interestPerSeason)} interest each per season). ` : ''}Other payments take loan notes (${money(R.loans.interestPerSeason)} interest each per season) automatically.</p></div>`;
     case 'scoutKeep': {
       const cards = pend.cards.map((id, k) => {
         const why = canTakeSale(D, s, pend.p, id);
@@ -375,6 +448,22 @@ function decisionPanel() {
   }
 }
 
+// Dealer orders: any machine still in the equipment deck, at its price plus the premium.
+function dealerSection(pi) {
+  const { D, s } = app;
+  if (!s.rules.dealerOrder) return '';
+  const opts = machineOptions(D, s, pi).filter((o) => o.source === 'dealer');
+  if (!opts.length) return '';
+  const open = app.showDealer;
+  const counts = {};
+  for (const c of s.equipDeck) counts[c.id] = (counts[c.id] || 0) + 1;
+  const rows = opts.filter((o) => !o.problem).map((o) => `<div class="dealer-row"><span class="dealer-name" data-zoom="machine:${o.id}:${o.side}">${esc(D.machine[o.id].name)} <small>(${o.side}, ${counts[o.id]} in deck, ${D.machine[o.id].rate}/mo)</small></span>${machineButton(o, true)}</div>`).join('');
+  const blocked = opts.filter((o) => o.problem).map((o) => D.machine[o.id].name);
+  return `<h3>Dealer order <span class="small">any machine left in the deck, +${money(s.rules.dealerOrder.premium)}</span></h3>
+  <div class="row"><button data-do="toggle-dealer">${open ? 'Hide' : 'Show'} the dealer's list (${Object.keys(counts).length} machines)</button></div>
+  ${open ? `<div class="dealer">${rows}${blocked.length ? `<p class="small">Don't fit your crew now: ${esc([...new Set(blocked)].join(', '))}.</p>` : ''}</div>` : ''}`;
+}
+
 // Fuel this player pays for a working month (same formula the engine charges).
 const fuelOf = (pi) => fuelCost(app.D, app.s, app.s.players[pi]);
 
@@ -383,10 +472,10 @@ function finalPanel() {
   const rows = [...s.final].map((f, i) => ({ ...f, i })).sort((a, b) => b.total - a.total);
   const best = rows[0].total;
   return `<div class="panel decision final"><h2>Final scores</h2>
-  <table class="scores"><tr><th>Company</th><th>Cash</th><th>Machine resale</th><th>Loans</th><th>Awards</th><th>Total</th></tr>
+  <table class="scores"><tr><th>Company</th><th>Cash</th><th>Machine resale</th><th>Debt</th><th>Awards</th><th>Total</th></tr>
   ${rows.map((f) => `<tr class="${f.total === best ? 'winner' : ''}"><td>${esc(f.name)}${f.total === best ? ' 🏆' : ''}<br><small>${s.players[f.i].kind === 'ai' ? esc(s.players[f.i].strategy) : 'Human'}</small></td><td>${money(f.cash)}</td><td>${money(f.resale)}</td><td>${money(-f.loanDebt)}</td><td>${money(f.awardPoints)}<br><small>${esc(f.awards.join(', ') || '–')}</small></td><td><b>${money(f.total)}</b></td></tr>`).join('')}
   </table>
-  <p class="small">Score = cash + machine resale − ${money(s.rules.loans.size)} per loan note + ${money(s.rules.awards.points)} per award (ties: each tied player scores it).</p>
+  <p class="small">Score = cash + machine resale − ${money(s.rules.loans.size)} per loan note${s.rules.equipmentFinancing ? ` − ${money(s.rules.equipmentFinancing.noteSize)} per equipment note` : ''} + ${money(s.rules.awards.points)} per award (ties: each tied player scores it).</p>
   <div class="row"><button class="primary" data-do="replay">Replay same seed</button><button data-do="quit">New game</button><button data-do="download-log">Download log</button></div></div>`;
 }
 
@@ -490,6 +579,9 @@ const ACTIONS = {
     save();
   },
   'toggle-log': () => { app.showLog = !app.showLog; },
+  'toggle-dealer': () => { app.showDealer = !app.showDealer; },
+  unzoom: () => { app.zoom = null; },
+  repayEq: () => humanMove({ kind: 'repayEq' }),
   'download-log': () => {
     const { D, s } = app;
     const text = [`Northeast Logging · seed ${s.seed}`, ...s.log.map((l) => (l.kind === 'season' ? `\n== ${l.text} ==` : `${seasonLabelOf(l.round)}  ${l.text}`))].join('\n');
@@ -529,9 +621,24 @@ const seasonLabelOf = (round) => C.seasonLabel(app.D, round);
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-do]');
-  if (!el || el.disabled) return;
+  if (!el) {
+    const z = ev.target.closest('[data-zoom]');
+    if (z && app.screen === 'game') {
+      app.zoom = z.dataset.zoom;
+      render();
+    }
+    return;
+  }
+  if (el.disabled) return;
   const result = ACTIONS[el.dataset.do](el);
-  if (result !== 'rendered' && !['buySale', 'buyMachine', 'sellMachine', 'extend', 'scout', 'pass', 'loan', 'repay', 'scout-keep', 'referral', 'work', 'deliver', 'deliver-none'].includes(el.dataset.do)) render();
+  if (result !== 'rendered' && !['buySale', 'buyMachine', 'sellMachine', 'extend', 'scout', 'pass', 'loan', 'repay', 'scout-keep', 'referral', 'work', 'deliver', 'deliver-none', 'repayEq'].includes(el.dataset.do)) render();
+});
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && app.zoom) {
+    app.zoom = null;
+    render();
+  }
 });
 
 document.addEventListener('change', (ev) => {

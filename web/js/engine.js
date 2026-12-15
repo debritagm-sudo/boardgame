@@ -374,6 +374,7 @@ const STEPS = {
     }
     for (const ms of s.mills) {
       ms.used = 0;
+      ms.wood = {};
       ms.adjust = 0;
     }
     log(s, `Year ${yearOf(s.round)}, ${season.name}`, 'season');
@@ -543,7 +544,7 @@ const STEPS = {
     s.over = true;
     log(s, 'Game over', 'season');
     for (const f of [...s.final].sort((a, b) => b.total - a.total)) {
-      log(s, `${f.name}: $${f.total}k (cash ${f.cash}, machines ${f.resale}, loans ${f.loanDebt ? `−${f.loanDebt}` : 0}, awards ${f.awardPoints}).`, 'score');
+      log(s, `${f.name}: $${f.total}k (cash ${f.cash}, machines ${f.resale}, debt ${f.loanDebt ? `−${f.loanDebt}` : 0}, awards ${f.awardPoints}).`, 'score');
     }
   },
 };
@@ -895,6 +896,7 @@ const HANDLERS = {
       const paid = x.loads * price + bonus;
       p.landing[x.sp] -= x.loads;
       ms.used += x.loads;
+      ms.wood = { ...(ms.wood || {}), [x.sp]: ((ms.wood || {})[x.sp] || 0) + x.loads }; // which wood sits in the slots (for the screen)
       p.cash += paid;
       p.stats.delivered += x.loads;
       if (x.sp === 'map' || x.sp === 'wal') p.stats.specialty += x.loads;

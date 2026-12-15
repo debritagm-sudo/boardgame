@@ -10,7 +10,7 @@ A euro-style board game about running a Northeastern US logging company: 2–4 p
 | `data/` | **The one source of truth.** `game-data.json` holds every card and component (timber sales, machines, weather, market events and conditions, awards, mills). `rules-config.json` holds the rule numbers still being tested (actions per season, starting cash, upkeep, loans, wet-ground rule, market sizes, mill yards...). |
 | `gen/` | Python scripts that draw the printed cards from `data/`. Run `python3 gen/build.py` to rebuild `cards/`. |
 | `cards/` | The generated card and board sheets (HTML) and the design-canvas layout (`canvas.json`). Open any `.dc.html` file in a browser to view it. |
-| `web/` | The computer version: a single web page, no server or accounts. `web/js/engine.js` is the rules, `web/js/ai.js` the computer players, `web/js/ui.js` the screens. Assumptions where the rules are unclear: `docs/digital-assumptions.md`. |
+| `web/` | The computer version: a single web page, no server or accounts. `web/js/engine.js` is the rules, `web/js/ai.js` the computer players, `web/js/ui.js` the screens, `web/js/cards.js` and `web/js/pieces.js` how cards and pieces are drawn. Assumptions where the rules are unclear: `docs/digital-assumptions.md`. |
 | `sim/` | Strategy simulators used for balance testing. `game2.py` is the current one: full game, 9 AI strategies, and a `RULES` dict of rule toggles. The `t*.py`, `exp*.py` and `smallfix*.py` files are past experiments. |
 | `art/` | Card art made with ChatGPT. `art/*.jpg` are the web-sized versions used on cards, `art/originals/` the full-size downloads, and `art/shotlist.md` the list of art done and still to make. |
 
@@ -20,6 +20,7 @@ A euro-style board game about running a Northeastern US logging company: 2–4 p
 
 - **Setup:** choose 2–4 seats; each is a human (pass and play on one screen) or a computer strategy from the simulator. The seed decides every shuffle: play the same seed again after changing a rule to compare.
 - **Rules settings** changes rule numbers for your next game, in this browser only. "Download rules-config.json" gives you a file to put in `data/` to make the change permanent for everyone.
+- **The table:** the other companies sit across the top, the central board (timber market, equipment lot, weather, market events, conditions, awards) and the mills in the middle, and your company at the bottom, with the pieces drawn as on the table: logs and bundles, coins, loan and equipment notes, reputation discs. Click any card to see it full size. On a laptop it all fits one screen (the table shrinks a little if the window is short); on a phone it scrolls.
 - **Undo** takes back the last human move. **Download log** saves the whole game log as text. The game saves itself in the browser as you play.
 
 ## Status
