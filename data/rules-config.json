@@ -1,5 +1,5 @@
 {
-  "_readme": "Rule numbers that are still being tested. The printed cards (gen/) and the computer game both read this file. Money is in thousands of dollars (10 means $10k). Every key that starts with _ is a note for people and is ignored by the code. PLACEHOLDER marks a number the design document leaves TBD.",
+  "_readme": "Rule numbers that are still being tested. The printed cards (gen/) and the computer game both read this file. Money is in thousands of dollars (10 means $10k) and is always a whole coin: every money number here must be a whole number. Every key that starts with _ is a note for people and is ignored by the code. PLACEHOLDER marks a number the design document leaves TBD.",
 
   "seasons": 8,
   "_seasons": "Rounds in a game: 2 years of 4 seasons.",
@@ -16,14 +16,14 @@
   "reputation": {"start": 5, "min": 0, "max": 10},
   "_reputation": "Start on 5; the player board track runs 0 to 10.",
 
-  "loans": {"size": 10, "interestPerSeason": 0.75},
-  "_loans": "Operating loan notes, always available. Interest is paid per note in upkeep. PLACEHOLDER: 0.75 ($750) is the simulator's value; the physical game needs a whole number.",
+  "loans": {"size": 10, "interestPerSeason": 1},
+  "_loans": "Operating loan notes, always available. Interest is paid per note in upkeep. PLACEHOLDER: $1k per note per season (the simulator used 0.75, rounded to the nearest whole coin).",
 
   "upkeepPerSeason": {"saw": 1, "bell": 2, "fb": 6, "proc": 6, "sskid": 1, "mskid": 2, "bskid": 5, "sfwd": 2, "bfwd": 6, "slash": 5},
   "_upkeepPerSeason": "Paid each season for each machine you own (printed on the equipment cards). From the design doc's balance pass: big machines $5k-6k, hand crews $1k.",
 
   "wetGround": {"output": 0.5, "reputationLoss": 1, "forwarderOutput": 1, "forwarderReputationLoss": 1},
-  "_wetGround": "Working shut-down ground: output multiplier and reputation lost per month. Forwarders (low ground impact) use their own two numbers. Design doc: forwarders work at full output but still lose 1 reputation. The simulator's default was half output and no reputation loss for forwarders.",
+  "_wetGround": "Working shut-down ground: output multiplier and reputation lost per month. Half output rounds down to whole loads, minimum 1 (as in the simulator). Forwarders (low ground impact) use their own two numbers. Design doc: forwarders work at full output but still lose 1 reputation. The simulator's default was half output and no reputation loss for forwarders.",
 
   "contracts": {"missedDeadlineReputationLoss": 1, "forfeitBond": true, "extensionFee": 2, "extensionSeasons": 1},
   "_contracts": "Missing a sale's term forfeits its bond and costs reputation. PLACEHOLDER: the design doc gives no amounts for the reputation loss or the extension fee; an extension adds this many seasons to the term.",

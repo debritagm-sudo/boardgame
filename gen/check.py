@@ -53,6 +53,42 @@ def problems():
     for n in ("2", "3", "4"):
         if n not in RULES["millsByPlayerCount"]:
             out.append(f"rules-config millsByPlayerCount: missing {n} players")
+    out += money_problems()
+    return out
+
+
+def money_problems():
+    """Money is counted in whole coins ($1k), so every money number must be whole."""
+    out = []
+
+    def whole(v, where):
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v != int(v):
+            out.append(f"{where}: {v} is not a whole coin (money must be whole numbers of $1k)")
+
+    for key in ("startingCash",):
+        whole(RULES[key], f"rules-config {key}")
+    for key, v in RULES["loans"].items():
+        whole(v, f"rules-config loans {key}")
+    for key, v in RULES["upkeepPerSeason"].items():
+        whole(v, f"rules-config upkeepPerSeason {key}")
+    whole(RULES["contracts"]["extensionFee"], "rules-config contracts extensionFee")
+    whole(RULES["awards"]["points"], "rules-config awards points")
+    for s in GAME["timberSales"]:
+        whole(s["stumpage"], f'timber sale {s["id"]} stumpage')
+        whole(s["bond"], f'timber sale {s["id"]} bond')
+    for sp, v in GAME["species"].items():
+        whole(v["stumpagePerLoad"], f"species {sp} stumpagePerLoad")
+    for m in GAME["machines"]:
+        whole(m["fuelPerMonth"], f'machine {m["id"]} fuelPerMonth')
+        for side in ("new", "used"):
+            for key, v in (m[side] or {}).items():
+                whole(v, f'machine {m["id"]} {side} {key}')
+    for m in GAME["mills"]:
+        for sp, v in m["prices"].items():
+            whole(v, f'mill {m["name"]} price for {sp}')
+        whole(m.get("bundleBonus", 0), f'mill {m["name"]} bundleBonus')
+    for e in GAME["marketEvents"] + GAME["marketConditions"]:
+        whole(e["effect"].get("amount", 0), f'{e["title"]} effect amount')
     return out
 
 
