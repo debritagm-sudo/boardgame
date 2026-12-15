@@ -118,6 +118,7 @@ export function aiMove(D, s) {
     case 'action': {
       // Free actions first.
       if (st.repay && p.loans && p.cash >= s.rules.loans.size + 10) return { kind: 'repay' };
+      if (st.repay && p.eqNotes && s.rules.equipmentFinancing && p.cash >= s.rules.equipmentFinancing.noteSize + 10) return { kind: 'repayEq' };
       const due = p.sales.find((x) => x.deadline === s.round && vol(x.logs) > crewRate(D, p, D.sale[x.id].density) * 3 * 0.5);
       if (due && p.cash >= s.rules.contracts.extensionFee && pend.n === 1) return { kind: 'extend', uid: due.uid };
 

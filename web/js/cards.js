@@ -9,6 +9,7 @@
 import {
   millCard, millCapacity, millPrice, crewRate, processRates, PROCESSES, PROCESS_NAMES, BUNDLE, seasonOf, yearOf, awardMeasure,
 } from './engine.js';
+import { woodPieces, logPiece, bundlePiece, stickPiece, cube } from './pieces.js';
 
 export const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const money = (n) => (n < 0 ? `−$${-n}k` : `$${n}k`);
@@ -114,39 +115,106 @@ export function conditionCard(D, ci) {
 
 export function awardCard(D, s, ai) {
   const a = D.data.awards[ai];
-  const vals = s.players.map((p) => awardMeasure(D, a, p));
+  const vals = s.players.map((p) => awardMeasure(D, a, p, s));
   const best = Math.max(...vals);
   const leaders = s.players.filter((_, i) => vals[i] === best).map((p) => p.name).join(', ');
   return `<div class="card text-card award"><div class="tag">End-game award · +${money(s.rules.awards.points)}</div><div class="title">${esc(a.title)}</div><div class="text">${esc(a.text)}</div><div class="small">Leading: ${esc(leaders)}</div></div>`;
 }
 
-export function millBoard(D, s, ms) {
+export function millBoard(D, s, ms, mi) {
   const m = millCard(D, ms);
   const cap = millCapacity(D, s, ms);
   const soft = m.kind === 'softwood';
   const prices = Object.keys(m.prices).map((sp) => {
     const now = millPrice(D, s, ms, sp);
     const base = m.prices[sp];
-    const diff = now !== base ? ` <small class="${now > base ? 'up' : 'down'}">(${sign(now - base)})</small>` : '';
-    return `<span class="price"><i class="dot" style="background:${D.data.species[sp].color}"></i>${esc(D.data.species[sp].name)} <b>${money(now)}</b>${diff}</span>`;
+    const diff = now !== base ? `<small class="${now > base ? 'up' : 'down'}">${now > base ? '▲' : '▼'}</small>` : '';
+    return `<span class="price" title="${esc(D.data.species[sp].name)}: ${money(now)} per load${now !== base ? ` (printed ${money(base)})` : ''}"><i class="dot" style="background:${D.data.species[sp].color}"></i><b>${money(now)}</b>${diff}</span>`;
   }).join('');
   const Y = s.rules.millYard;
   const yard = m.quota
-    ? `<div class="yard">${Array.from({ length: Y.spaces }, (_, i) => `<span class="ys ${i >= Y.quotaAt ? 'red' : ''} ${i === ms.yard ? 'on' : ''}">${i}</span>`).join('')}</div>`
-    : '<div class="small">No yard track: never on quota.</div>';
+    ? `<div class="yard" title="Mill yard: on a red space, ${Y.slotsCovered} slots are covered next season">${Array.from({ length: Y.spaces }, (_, i) => `<span class="ys ${i >= Y.quotaAt ? 'red' : ''}">${i === ms.yard ? cube() : i}</span>`).join('')}</div>`
+    : '<div class="small">Never on quota</div>';
+  // Slots, filled with the wood delivered this season.
   const unit = soft ? BUNDLE : 1;
-  const slots = Math.ceil(cap / unit);
-  const usedSlots = ms.used / unit;
-  const dots = Array.from({ length: slots }, (_, i) => `<span class="slot ${soft ? 'bundle' : ''} ${i < Math.floor(usedSlots) ? 'full' : i < usedSlots ? 'part' : ''}"></span>`).join('');
-  return `<div class="mill">
-  ${art(`mill-${m.kind}`, m.color, '')}
-  <div class="ribbon" style="background:${m.color}">${esc(m.name)}</div>
-  <div class="prices">${prices}</div>
-  <div class="small"><b>${soft ? 'Bundle slots' : 'Delivery slots'}:</b> ${soft ? `${ms.used} of ${cap} loads` : `${ms.used} of ${cap}`} used this season${ms.covered ? ` · <b class="down">${s.rules.millYard.slotsCovered} covered by quota</b>` : ''}</div>
-  <div class="slots">${dots || '<span class="small">no slots open</span>'}</div>
-  <div class="small"><b>Yard</b> (red = quota next season)</div>${yard}
-  <div class="quirk">${esc(m.quirk)}</div>
+  const open = Math.ceil(cap / unit);
+  const fill = [];
+  for (const sp of ['wal', 'map', 'oak', 'sw']) for (let k = 0; k < ((ms.wood || {})[sp] || 0); k++) fill.push(sp);
+  if (fill.length < ms.used) for (let k = fill.length; k < ms.used; k++) fill.push(soft ? 'sw' : 'oak');
+  const slots = [];
+  for (let i = 0; i < open; i++) {
+    const here = fill.slice(i * unit, (i + 1) * unit);
+    let inner = '';
+    if (soft) inner = here.length === BUNDLE && here.every((x) => x === 'sw') ? bundlePiece() : here.map((sp) => (sp === 'sw' ? stickPiece() : logPiece(D.data.species[sp].color))).join('');
+    else if (here.length) inner = logPiece(D.data.species[here[0]].color);
+    slots.push(`<span class="mslot ${soft ? 'soft' : ''}">${inner}</span>`);
+  }
+  const covered = ms.covered ? Array.from({ length: Math.ceil(ms.covered) }, () => `<span class="mslot ${soft ? 'soft' : ''} covered" title="Covered by quota">✕</span>`).join('') : '';
+  return `<div class="mill" data-zoom="mill:${mi}">
+  <div class="mill-head" style="background:${m.color}" title="${esc(m.quirk)}">${esc(m.name)}<span class="mill-quirk">${esc(m.quirk)}</span></div>
+  <div class="mill-row"><div class="prices">${prices}</div>${yard}</div>
+  <div class="mslots" title="${soft ? `Each slot holds 1 bundle or 5 sticks: ${ms.used} of ${cap} loads used` : `${ms.used} of ${cap} slots used`} this season">${slots.join('') || '<span class="small">no slots open</span>'}${covered}</div>
 </div>`;
+}
+
+// ---------------------------------------------------------------- small cards for the table
+// Click a small card to see the full card (data-zoom says which one).
+
+export function miniSale(D, id, { owned = null, footer = '', selected = false, s = null, zoom = '' } = {}) {
+  const c = D.sale[id];
+  const t = D.data.saleTypes[c.type];
+  const logs = owned ? owned.logs : c.logs;
+  const tags = [`${{ L: 'Low', M: 'Med', H: 'High' }[c.density]} dens.`, c.ground === 'upland' ? 'Upland' : c.ground === 'wet' ? 'Wet' : 'Frozen', c.deerSeason ? 'Deer' : '', c.minReputation ? `Rep ${c.minReputation}+` : ''].filter(Boolean);
+  const due = owned && s ? `<div class="due ${owned.deadline <= s.round ? 'due-now' : ''}">Due ${seasonLabel(D, owned.deadline)}</div>` : '';
+  return `<div class="mini sale ${selected ? 'selected' : ''}" data-zoom="${zoom || `sale:${id}`}">
+  ${art(`sale-${c.type}`, t.color, '')}
+  <div class="mribbon" style="background:${t.color}">${esc(c.name)}</div>
+  <div class="mmeds"><span class="med gold" title="Stumpage (plus a ${money(c.bond)} bond, returned when finished)">${money(c.stumpage)}</span><span class="med" title="Contract term">${c.term} seasons</span></div>
+  <div class="mwood">${woodPieces(D, logs, { max: 8 })}</div>
+  <div class="mtags">${tags.map((x) => `<span>${x}</span>`).join('')}</div>
+  ${due}${footer}
+</div>`;
+}
+
+export function miniBack(D, owned, s, label = 'Scouted') {
+  return `<div class="mini back"><div class="back-face">${esc(label)}<br><small>hidden</small></div>${s ? `<div class="due">Due ${seasonLabel(D, owned.deadline)}</div>` : ''}</div>`;
+}
+
+export function miniMachine(D, card, { footer = '', s = null, zoom = '' } = {}) {
+  const m = D.machine[card.id];
+  const side = m[card.side];
+  const color = { fell: '#B4521C', extract: '#2E5F6B', buck: '#6B4E8A' }[m.processes[0]];
+  const dm = m.densityModifier ? `L${sign(m.densityModifier.L)} H${sign(m.densityModifier.H)}` : '';
+  return `<div class="mini machine" data-zoom="${zoom || `machine:${card.id}:${card.side}`}">
+  ${art(`machine-${card.id}`, card.side === 'used' ? '#8A7E6A' : color, '')}
+  <div class="mribbon" style="background:${m.ribbonColor}">${esc(m.name)}</div>
+  <div class="mrate"><b class="big">${m.rate}</b>/mo · ${m.processes.map((p) => PROCESS_NAMES[p]).join(m.covers === 'either' ? '/' : '+')}${dm ? ` · <span class="small">${dm}</span>` : ''}</div>
+  <div class="mmeds"><span class="med gold" title="Price">${money(side.price)}</span><span class="med" title="Resale value">resale ${money(side.resale)}</span>${s ? `<span class="med" title="Upkeep per season">upkeep ${money(s.rules.upkeepPerSeason[card.id])}</span>` : ''}<span class="mside">${card.side === 'new' ? 'new' : 'used'}</span></div>
+  ${footer}
+</div>`;
+}
+
+export function miniWeather(D, wi, month) {
+  if (wi === undefined) return `<div class="mini weather empty"><div class="back-face">Month ${month + 1}<br><small>face down</small></div></div>`;
+  const w = D.data.weather[wi];
+  const season = D.data.seasons.find((x) => x.id === w.season);
+  const row = (g, label) => `<span class="ws st-${w[g]}" title="${GROUND[g]}: ${STATUS[w[g]]}">${label}</span>`;
+  return `<div class="mini weather" data-zoom="weather:${wi}:${month}">
+  <div class="banner" style="background:${season.weatherBanner};color:${season.weatherBannerText}">M${month + 1} · ${esc(w.month)}</div>
+  <div class="wtitle">${esc(w.title)}</div>
+  <div class="wrows">${row('upland', 'Up')}${row('wet', 'Wet')}${row('frozen', 'Frz')}</div>
+  ${w.millYardBonus ? '<div class="note good">Yards +1</div>' : ''}
+</div>`;
+}
+
+// A small text card: market events, market conditions, awards.
+export function tile(kind, title, text, zoom, extra = '') {
+  return `<div class="tile ${kind}" data-zoom="${zoom}"><div class="tile-title">${esc(title)}</div><div class="tile-text">${text}</div>${extra}</div>`;
+}
+
+// A card shown by its title only (click for the whole card).
+export function chip(kind, title, zoom, extra = '') {
+  return `<div class="cchip ${kind}" data-zoom="${zoom}"><b>${esc(title)}</b>${extra}</div>`;
 }
 
 export function crewSummary(D, p) {

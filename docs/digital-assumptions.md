@@ -47,6 +47,9 @@ The computer game (`web/`) follows `docs/design-document.md` and the printed car
   - The new machine goes into its slot. A machine already in that slot is sold to the bank at its resale value as part of the same action.
   - A processor fills both fell and buck. Replacing a processor with a one-slot machine leaves the other slot empty, and a crew with an empty slot can't work.
   - **System fit** is enforced *(config: `systemFit`)*: forwarders can't be paired with a slasher, and skidders can't be paired with a processor. The buy button explains why when it's blocked.
+- **Dealer orders** *(config: `dealerOrder`)*: the Buy equipment action can take any machine still in the equipment deck at its price + $5k. Its side is the side it would enter the lot on (new for double-sided cards, used for used-only machines); price discounts from events apply as on the lot.
+- **Equipment financing** *(config: `equipmentFinancing`)* is automatic: when a machine costs more than your cash, you pay the down payment (¼, rounded up) or all your cash if that's more, and equipment notes ($20k) cover the rest, rounded up to whole notes. If your cash doesn't cover the down payment, operating loan notes cover the gap. Tight Credit, Interest Rates Rise and Easy Credit's ±interest apply to operating loans only; Easy Credit's interest-free first year covers both.
+- **Debt Free award** counts total debt in dollars (loan notes plus equipment notes).
 - **Selling a machine** is an action and pays its resale value (the new or used side you own). Machines go back to the lot on their used side; chainsaw crews go back to the supply.
 - **Free actions** (on your action turn, no action used): take a loan, repay a loan, pay an extension fee ($2k for 1 more season, *config: `contracts`*). Trading sticks for bundles isn't needed on screen: softwood is counted in loads.
 - **Passing** gives up that action.
@@ -76,7 +79,6 @@ The computer game (`web/`) follows `docs/design-document.md` and the printed car
   - Wood you don't deliver stays at the landing with no loss of value.
   - A hardwood slot holds 1 load. A softwood slot holds 5 loads (1 bundle or 5 sticks), so a softwood mill's room is counted in loads.
   - Mohawk Valley Pine's maple uses that room too.
-  - Adirondack Log Home takes softwood in multiples of 5 only.
   - Schoharie Post & Pole pays $2k extra for every 5 softwood loads in one delivery.
 - **Finishing a sale** returns its bond.
 
@@ -95,7 +97,7 @@ The computer game (`web/`) follows `docs/design-document.md` and the printed car
 
 ## End of game
 
-- **Score:** cash + resale value of your machines − $10k per loan note + $10k per award. Tied players each score the award.
+- **Score:** cash + resale value of your machines − $10k per loan note − $20k per equipment note + $10k per award. Tied players each score the award.
 - **Not counted:**
   - Wood left at the landing is worth nothing.
   - Bonds on unfinished sales are not returned.
@@ -118,7 +120,8 @@ The nine strategies in `sim/game2.py` are ported with the same settings (`web/js
 - **Valuing sales:** they value sales at the best mill price in this game rather than fixed prices.
 - **Scouting:** they keep one scouted sale (keeping one is required).
 - **Free actions:**
-  - They repay a loan when they'd still have $10k left.
+  - They repay a loan when they'd still have $10k left, then equipment notes the same way.
+  - They use dealer orders and financing like anyone else (a dealer order shows up as one more machine they can buy).
   - They extend a sale that's due and still has more than half a season of work on it.
 
 ## Things the design doc may want to look at
