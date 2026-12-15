@@ -34,7 +34,7 @@ The game uses a mix of boards, cards, wooden pieces and coins, and no dice; all 
 | Component | Contents | Notes |
 | --- | --- | --- |
 | Central board | Kept small: season track, timber market, equipment lot, this season's weather and the market forecast. Mill boards (with prices, slots and yard tracks), market conditions and end-game awards sit beside it |  |
-| Player boards (4) | Machine slots, reputation track, loan track |  |
+| Player boards (4) | Machine slots, reputation track, loan track, equipment-note track |  |
 | Timber sale deck | Sale cards (see Timber sales) | Count TBD |
 | Equipment deck | \~30 specific machines, double-sided new/used | Small and medium skidders are used-only |
 | Weather decks (4) | One deck per season | Composition TBD |
@@ -74,7 +74,7 @@ Every unique card is drafted on the component canvas; these lists are first draf
 - **Market events, breaking news (6):** Diesel Price Spike, Mill Yard Fire, Trucking Squeeze, Equipment Auction, Lost-Time Accident (hits only players who worked shut-down ground), Landowner Referral.
 - **Market conditions (10):** High Fuel Prices, Cheap Fuel, Strong Hardwood Market, Softwood Boom, Tight Credit, Easy Credit, Dealer Discounts, Wet Year, Mild Winter, Labor Shortage.
 - **End-game awards (6, +10 each):** Volume King, Specialty Wood, Good Neighbor, Debt Free, Steady Producer, Iron Collector.
-- **Mill boards:** Catskill Hardwood Lumber (walnut buyer), Stony Brook Flooring (maple and oak), Ridgeline Veneer (top walnut prices, few slots, no oak), Valley Pallet & Grade (takes anything, pays less), Mohawk Valley Pine (softwood plus low-grade maple), North Branch Stud Mill (softwood only, pays more), Delaware River Hardwoods (best oak prices), Twin Hollow Sawmill (few slots, never goes on quota), Schoharie Post & Pole (+$2k per full bundle), Adirondack Log Home Co. (top softwood price, full bundles only).
+- **Mill boards:** Catskill Hardwood Lumber (walnut buyer), Stony Brook Flooring (maple and oak), Ridgeline Veneer (top walnut prices, few slots, no oak), Valley Pallet & Grade (takes anything, pays less), Mohawk Valley Pine (softwood plus low-grade maple), North Branch Stud Mill (softwood only, pays more), Delaware River Hardwoods (best oak prices), Twin Hollow Sawmill (few slots, never goes on quota), Schoharie Post & Pole (+$2k per full bundle), Adirondack Log Home Co. (top softwood price; the full-bundles-only restriction was removed Dec 2026).
 - **Machine prices (realistic scale, new / used):** Bell harvester 60/40 (fells 6 a month), slasher 50/34, big skidder 55/37, small forwarder 30/20, big forwarder 80/54, feller-buncher 120/80, processor 140/95; medium skidder 15 and small skidder 6 used only. Only the feller-buncher ratio is confirmed.
 
 ## Setup and setup variables
@@ -110,12 +110,13 @@ The game lasts 2 years of 4 seasons each (8 rounds); each season runs through th
 
 - **Buy a timber sale** from the face-up market
 - **Scout:** draw 3 sales privately, keep at least 1 (hidden from other players)
-- **Buy equipment** from the lot
+- **Buy equipment** from the lot, or **order from the dealer**: any machine still in the equipment deck, at its printed price + $5k (search the deck, then shuffle it)
 - **Sell equipment** (resale value from the bank; machine goes to the lot on its used side)
 
 **Free actions (any time on your turn)**
 
 - Take or repay an operating loan
+- Repay an equipment note ($20k)
 - Pay an extension fee on a sale contract
 - Trade 5 softwood sticks for a bundle, or a bundle for 5 sticks
 
@@ -193,6 +194,9 @@ A crew's output each month equals its slowest process (fell, extract, buck), adj
 
 **Financing:** buying a machine on credit adds a fixed payment every season. This is the main burden on big operators.
 
+- **Equipment financing (added Dec 2026):** when a machine costs more than your cash, pay at least ¼ of the price down (rounded up) and take $20k equipment notes for the rest. Each equipment note costs $1k interest per season (half the operating-loan rate) and counts −$20k in the final score; repay one for $20k as a free action. Market events that change loan interest affect operating loans only.
+- **Dealer orders (added Dec 2026):** the lot alone made big crews unreliable: in simulation only 12–41% of players aiming for a big crew ever built it, because the right machine often never came up. With dealer orders and financing, cut-to-length won 29% of 4-player games (was 14%) and the feller-buncher crew 29% (was 14%); Mid (Bell) became the strongest strategy (60%) and is worth watching.
+
 ## Weather and seasons
 
 Weather is shared by all players and drawn from a separate deck for each season; how it affects a player depends on each sale's ground type.
@@ -235,7 +239,7 @@ Mills buy any species they accept, up to a limited number of delivery slots per 
 
 ## Money, reputation and scoring
 
-The winner has the highest final score: cash + equipment resale values − debt + end-game awards.
+The winner has the highest final score: cash + equipment resale values − debt (loan notes and equipment notes) + end-game awards.
 
 **Money**
 

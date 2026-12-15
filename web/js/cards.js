@@ -114,7 +114,7 @@ export function conditionCard(D, ci) {
 
 export function awardCard(D, s, ai) {
   const a = D.data.awards[ai];
-  const vals = s.players.map((p) => awardMeasure(D, a, p));
+  const vals = s.players.map((p) => awardMeasure(D, a, p, s));
   const best = Math.max(...vals);
   const leaders = s.players.filter((_, i) => vals[i] === best).map((p) => p.name).join(', ');
   return `<div class="card text-card award"><div class="tag">End-game award · +${money(s.rules.awards.points)}</div><div class="title">${esc(a.title)}</div><div class="text">${esc(a.text)}</div><div class="small">Leading: ${esc(leaders)}</div></div>`;

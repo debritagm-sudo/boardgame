@@ -72,6 +72,9 @@ def money_problems():
     for key, v in RULES["upkeepPerSeason"].items():
         whole(v, f"rules-config upkeepPerSeason {key}")
     whole(RULES["contracts"]["extensionFee"], "rules-config contracts extensionFee")
+    for key in ("noteSize", "interestPerSeason"):
+        whole(RULES["equipmentFinancing"][key], f"rules-config equipmentFinancing {key}")
+    whole(RULES["dealerOrder"]["premium"], "rules-config dealerOrder premium")
     whole(RULES["awards"]["points"], "rules-config awards points")
     for s in GAME["timberSales"]:
         whole(s["stumpage"], f'timber sale {s["id"]} stumpage')

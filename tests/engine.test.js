@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { D, RULES } from './helpers.js';
-import { newGame, applyMove, totalResale, saleCost } from '../web/js/engine.js';
+import { newGame, applyMove, totalResale, saleCost, machineOptions, interestCost, finalScores, machinePrice } from '../web/js/engine.js';
 import { STRATEGIES, playComputers, aiStep } from '../web/js/ai.js';
 
 const computers = (n) => Array.from({ length: n }, (_, i) => ({ name: `P${i + 1}`, kind: 'ai', strategy: STRATEGIES[(i * 4 + n) % 9].name }));
@@ -179,17 +179,59 @@ test('a processor fills fell and buck; both chainsaw crews are sold', () => {
   assert.equal(s.supply.saw, D.machine.saw.startingCards - 4 + 2, 'chainsaw crews go back to the supply');
 });
 
-test('a full-bundles-only mill refuses part bundles', () => {
+test('Adirondack Log Home takes part bundles (no full-bundles-only rule)', () => {
   let s = newGame(D, rules(), humans(2), 'bundles');
-  const adk = D.data.mills.findIndex((m) => m.fullBundlesOnly);
+  const adk = D.data.mills.findIndex((m) => m.name === 'Adirondack Log Home Co.');
   s.mills = [{ i: adk, yard: 0, covered: 0, adjust: 0, used: 0 }];
   s.players.forEach((p) => { p.landing.sw = 7; });
   while (s.pending.type !== 'deliver') s = applyMove(D, s, s.pending.type === 'action' ? { kind: 'pass' } : { kind: 'work', uid: null });
   const opt = s.pending.options.find((o) => o.sp === 'sw');
-  assert.equal(opt.max, 5, 'only whole bundles are offered');
-  assert.throws(() => applyMove(D, s, { kind: 'deliver', plan: [{ mill: 0, sp: 'sw', loads: 7 }] }), /full bundles/);
-  const after = applyMove(D, s, { kind: 'deliver', plan: [{ mill: 0, sp: 'sw', loads: 5 }] });
-  assert.equal(after.players[s.pending.p].landing.sw, 2);
+  assert.equal(opt.max, 7, 'all 7 loads are offered');
+  const after = applyMove(D, s, { kind: 'deliver', plan: [{ mill: 0, sp: 'sw', loads: 7 }] });
+  assert.equal(after.players[s.pending.p].landing.sw, 0);
+});
+
+test('dealer order: any machine left in the deck, at its price plus the premium', () => {
+  let s = newGame(D, rules(), humans(2), 'dealer');
+  const pi = s.pending.p;
+  s.lot = s.lot.filter((c) => c.id !== 'proc');
+  s.players[pi].slots.extract = { id: 'sfwd', side: 'new', uid: 9001 }; // a processor needs a forwarder (system fit)
+  assert.ok(s.equipDeck.some((c) => c.id === 'proc'));
+  const before = s.equipDeck.length;
+  const o = machineOptions(D, s, pi).find((x) => x.source === 'dealer' && x.id === 'proc');
+  assert.ok(o, 'a processor can be ordered');
+  assert.equal(o.price, machinePrice(D, s, { id: 'proc', side: 'new' }) + rules().dealerOrder.premium);
+  s.players[pi].cash = 500;
+  s = applyMove(D, s, { kind: 'buyMachine', source: 'dealer', id: 'proc', slot: null });
+  assert.equal(s.players[pi].slots.fell.id, 'proc');
+  assert.equal(s.equipDeck.length, before - 1, 'the machine comes out of the deck');
+  assert.equal(s.players[pi].cash, 500 + 2 * D.machine.saw.new.resale - o.price);
+});
+
+test('equipment financing: down payment, equipment notes, half-rate interest, repay, score', () => {
+  const R = rules();
+  const F = R.equipmentFinancing;
+  let s = newGame(D, R, humans(2), 'finance');
+  const pi = s.pending.p;
+  const p0 = s.players[pi];
+  p0.cash = 40;
+  p0.slots.extract = { id: 'sfwd', side: 'new', uid: 9001 };
+  const price = machineOptions(D, s, pi).find((x) => x.source === 'dealer' && x.id === 'proc').price;
+  const refund = 2 * D.machine.saw.new.resale;
+  s = applyMove(D, s, { kind: 'buyMachine', source: 'dealer', id: 'proc', slot: null });
+  const p = s.players[pi];
+  const cashBefore = 40 + refund;
+  const notes = Math.ceil((price - Math.max(Math.ceil(price * F.downPayment), cashBefore)) / F.noteSize);
+  assert.equal(p.eqNotes, notes);
+  assert.equal(p.loans, 0, 'no operating loans when cash covers the down payment');
+  assert.equal(p.cash, cashBefore + notes * F.noteSize - price);
+  assert.equal(interestCost(D, s, p), notes * F.interestPerSeason);
+  assert.equal(finalScores(D, s)[pi].loanDebt, notes * F.noteSize);
+  while (s.pending.p !== pi) s = applyMove(D, s, { kind: 'pass' });
+  s.players[pi].cash = 100;
+  s = applyMove(D, s, { kind: 'repayEq' });
+  assert.equal(s.players[pi].eqNotes, notes - 1);
+  assert.equal(s.players[pi].cash, 100 - F.noteSize);
 });
 
 test('every card in data/ can be dealt and played (the decks are complete)', () => {

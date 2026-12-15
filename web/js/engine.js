@@ -177,10 +177,17 @@ export function upkeepCost(D, s, p) {
 export function interestCost(D, s, p) {
   const easy = activeEffects(D, s).some((e) => e.type === 'noInterestYear' && e.year === yearOf(s.round));
   if (easy) return 0;
-  return p.loans * Math.max(0, s.rules.loans.interestPerSeason + effectSum(D, s, 'interest'));
+  const F = s.rules.equipmentFinancing;
+  const eq = F ? (p.eqNotes || 0) * F.interestPerSeason : 0;
+  return p.loans * Math.max(0, s.rules.loans.interestPerSeason + effectSum(D, s, 'interest')) + eq;
 }
 
 // ---------------------------------------------------------------- money
+
+// Everything a player owes: operating loan notes plus equipment notes.
+export function debtOf(s, p) {
+  return p.loans * s.rules.loans.size + (p.eqNotes || 0) * ((s.rules.equipmentFinancing || {}).noteSize || 0);
+}
 
 // Pay a cost. There is no bankruptcy: if cash runs short, loan notes are taken automatically.
 export function pay(s, pi, amount, why) {
@@ -325,6 +332,7 @@ export function newGame(D, rules, seats, seed) {
       cash: rules.startingCash,
       rep: rules.reputation.start,
       loans: 0,
+      eqNotes: 0,
       slots,
       sales: [],
       landing: { map: 0, oak: 0, wal: 0, sw: 0 },
@@ -590,6 +598,18 @@ export function machineOptions(D, s, pi) {
   };
   s.lot.forEach((card, index) => consider(card, 'lot', index));
   for (const id in s.supply) if (s.supply[id] > 0) consider({ id, side: D.machine[id].new ? 'new' : 'used', uid: 0 }, 'supply', null);
+  // Dealer order: any machine still in the equipment deck, at its price plus a premium.
+  const dealer = s.rules.dealerOrder;
+  if (dealer) {
+    const seen = new Set();
+    s.equipDeck.forEach((card, index) => {
+      if (seen.has(card.id)) return;
+      seen.add(card.id);
+      const n = out.length;
+      consider(card, 'dealer', index);
+      for (const o of out.slice(n)) o.price += dealer.premium;
+    });
+  }
   return out;
 }
 
@@ -633,7 +653,6 @@ export function deliveryOptions(D, s, pi) {
       const price = millPrice(D, s, ms, sp);
       if (price === null) continue;
       let max = Math.min(room, p.landing[sp]);
-      if (sp === 'sw' && millCard(D, ms).fullBundlesOnly) max = Math.floor(max / BUNDLE) * BUNDLE;
       if (max > 0) out.push({ mill: mi, sp, price, max, bundleBonus: sp === 'sw' ? millCard(D, ms).bundleBonus || 0 : 0 });
     }
   });
@@ -649,7 +668,6 @@ export function bestDelivery(D, s, pi) {
   const plan = [];
   for (const o of opts) {
     let k = Math.min(left[o.sp], room[o.mill], o.max);
-    if (o.sp === 'sw' && millCard(D, s.mills[o.mill]).fullBundlesOnly) k = Math.floor(k / BUNDLE) * BUNDLE;
     if (k <= 0) continue;
     plan.push({ mill: o.mill, sp: o.sp, loads: k });
     left[o.sp] -= k;
@@ -661,7 +679,7 @@ export function bestDelivery(D, s, pi) {
 // ---------------------------------------------------------------- moves
 
 // Free actions can be taken any time during your action turn and don't use up an action.
-export const FREE_MOVES = ['loan', 'repay', 'extend'];
+export const FREE_MOVES = ['loan', 'repay', 'repayEq', 'extend'];
 
 const HANDLERS = {
   action(D, s, pend, move) {
@@ -681,6 +699,15 @@ const HANDLERS = {
         p.cash -= R.loans.size;
         log(s, `${p.name} repaid a loan note (−$${R.loans.size}k).`, 'money');
         return;
+      case 'repayEq': {
+        const size = R.equipmentFinancing.noteSize;
+        if (!p.eqNotes) throw new Error('No equipment note to repay.');
+        if (p.cash < size) throw new Error(`Repaying an equipment note costs $${size}k.`);
+        p.eqNotes -= 1;
+        p.cash -= size;
+        log(s, `${p.name} repaid an equipment note (−$${size}k).`, 'money');
+        return;
+      }
       case 'extend': {
         const sale = p.sales.find((x) => x.uid === move.uid);
         if (!sale) throw new Error('No such sale.');
@@ -714,10 +741,10 @@ const HANDLERS = {
         return; // the action ends when the player chooses what to keep
       }
       case 'buyMachine': {
-        const opt = machineOptions(D, s, pi).find((o) => o.source === move.source && (o.source === 'supply' ? o.id === move.id : o.index === move.index) && o.slot === (move.slot ?? null));
+        const opt = machineOptions(D, s, pi).find((o) => o.source === move.source && (o.source === 'supply' || o.source === 'dealer' ? o.id === move.id : o.index === move.index) && o.slot === (move.slot ?? null));
         if (!opt) throw new Error('That machine is not available.');
         if (opt.problem) throw new Error(opt.problem);
-        const card = opt.source === 'lot' ? s.lot.splice(opt.index, 1)[0] : { id: opt.id, side: opt.side, uid: s.nextUid++ };
+        const card = opt.source === 'lot' ? s.lot.splice(opt.index, 1)[0] : opt.source === 'dealer' ? s.equipDeck.splice(s.equipDeck.findIndex((c) => c.id === opt.id), 1)[0] : { id: opt.id, side: opt.side, uid: s.nextUid++ };
         if (opt.source === 'supply') s.supply[opt.id] -= 1;
         const sold = [];
         for (const proc of opt.fills) {
@@ -730,9 +757,18 @@ const HANDLERS = {
           returnMachine(D, s, mc);
         }
         for (const proc of opt.fills) p.slots[proc] = card;
+        const F = s.rules.equipmentFinancing;
+        // Equipment financing: pay the down payment (or all your cash, if more) and finance the rest.
+        if (F && opt.price > p.cash) {
+          const down = Math.ceil(opt.price * F.downPayment);
+          const notes = Math.max(0, Math.ceil((opt.price - Math.max(down, p.cash)) / F.noteSize));
+          p.eqNotes = (p.eqNotes || 0) + notes;
+          p.cash += notes * F.noteSize;
+          if (notes) log(s, `${p.name} financed ${notes} equipment note${notes > 1 ? 's' : ''} (+$${notes * F.noteSize}k).`, 'money');
+        }
         pay(s, pi, opt.price, D.machine[card.id].name);
         const soldText = sold.length ? ` and sold ${sold.map((mc) => `${D.machine[mc.id].name} ($${machineResale(D, mc)}k)`).join(', ')}` : '';
-        log(s, `${p.name} bought a ${card.side} ${D.machine[card.id].name} for $${opt.price}k (${opt.fills.join(' + ')})${soldText}.`, 'action');
+        log(s, `${p.name} ${opt.source === 'dealer' ? 'ordered from the dealer' : 'bought'} a ${card.side} ${D.machine[card.id].name} for $${opt.price}k (${opt.fills.join(' + ')})${soldText}.`, 'action');
         const empty = PROCESSES.filter((proc) => !p.slots[proc]);
         if (empty.length) log(s, `${p.name}'s ${empty.join(' and ')} slot is empty.`, 'action');
         break;
@@ -847,7 +883,6 @@ const HANDLERS = {
       if (!ms) throw new Error('No such mill.');
       if (millPrice(D, s, ms, x.sp) === null) throw new Error(`${millCard(D, ms).name} doesn't buy ${D.data.species[x.sp].name}.`);
       if (!Number.isInteger(x.loads) || x.loads < 0) throw new Error('Deliver whole loads.');
-      if (x.sp === 'sw' && millCard(D, ms).fullBundlesOnly && x.loads % BUNDLE) throw new Error(`${millCard(D, ms).name} takes full bundles only.`);
       left[x.sp] -= x.loads;
       room[x.mill] -= x.loads;
       if (left[x.sp] < 0) throw new Error(`Not enough ${D.data.species[x.sp].name} at the landing.`);
@@ -894,13 +929,13 @@ const MEASURES = {
   loadsHarvested: (D, p) => p.stats.harvested,
   specialtyDelivered: (D, p) => p.stats.specialty,
   reputation: (D, p) => p.rep,
-  fewestLoans: (D, p) => -p.loans,
+  fewestLoans: (D, p, s) => -debtOf(s, p),
   salesFinished: (D, p) => p.stats.finished,
   machineResale: (D, p) => totalResale(D, p),
 };
 
-export function awardMeasure(D, award, p) {
-  return MEASURES[award.measure](D, p);
+export function awardMeasure(D, award, p, s) {
+  return MEASURES[award.measure](D, p, s);
 }
 
 export function finalScores(D, s) {
@@ -908,13 +943,13 @@ export function finalScores(D, s) {
     name: p.name,
     cash: p.cash,
     resale: totalResale(D, p),
-    loanDebt: p.loans * s.rules.loans.size,
+    loanDebt: debtOf(s, p),
     awards: [],
     awardPoints: 0,
   }));
   for (const ai of s.awards) {
     const award = D.data.awards[ai];
-    const vals = s.players.map((p) => awardMeasure(D, award, p));
+    const vals = s.players.map((p) => awardMeasure(D, award, p, s));
     const best = Math.max(...vals);
     vals.forEach((v, i) => {
       if (v === best) {

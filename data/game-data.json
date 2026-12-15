@@ -1752,8 +1752,7 @@
       "slots": 6,
       "extraSlots3to4Players": 2,
       "quota": true,
-      "quirk": "Top softwood price, but takes full bundles only.",
-      "fullBundlesOnly": true
+      "quirk": "Top softwood price."
     }
   ]
 }
