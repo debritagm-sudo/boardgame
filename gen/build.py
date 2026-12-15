@@ -9,7 +9,13 @@ _problems = check.problems()
 if _problems:
     sys.exit("Fix these in data/*.json, then run again:\n  " + "\n  ".join(_problems))
 
-OUT = os.environ.get("CARDS_OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cards"))
+CARDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cards")
+OUT = os.environ.get("CARDS_OUT", CARDS)
+CHECK = "--check" in sys.argv  # build into a temporary folder and only report whether cards/ is up to date
+if CHECK:
+    import tempfile
+    OUT = tempfile.mkdtemp()
+    shutil.copyfile(os.path.join(CARDS, "canvas.json"), os.path.join(OUT, "canvas.json"))
 boards = {}
 
 # ---- art: copy every art/*.jpg next to the cards (cards/art/) so the sheets can show it ----
@@ -120,5 +126,13 @@ place(["Cards-Weather.dc.html"], "weather", 1)
 place(["Cards-Events.dc.html", "Cards-Conditions.dc.html", "Cards-Awards.dc.html"], "market", 1)
 place(["Cards-Mills.dc.html", "Cards-PlayerAid.dc.html"], "mills", 1)
 json.dump(c, open(os.path.join(OUT, "canvas.json"), "w"), separators=(",", ":"))
-for f, b in boards.items():
-    print(f, b["w"], b["h"], os.path.getsize(os.path.join(OUT, f)))
+if CHECK:
+    stale = [f for f in list(boards) + ["canvas.json"]
+             if open(os.path.join(OUT, f), "rb").read() != open(os.path.join(CARDS, f), "rb").read()]
+    shutil.rmtree(OUT)
+    if stale:
+        sys.exit("These card sheets are out of date with data/. Run python3 gen/build.py and commit cards/:\n  " + "\n  ".join(stale))
+    print("Printed cards are up to date with data/.")
+else:
+    for f, b in boards.items():
+        print(f, b["w"], b["h"], os.path.getsize(os.path.join(OUT, f)))

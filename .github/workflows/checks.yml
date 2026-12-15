@@ -1,0 +1,26 @@
+# Runs on every pull request and every push to main. You'll see a green tick or a red cross
+# next to the pull request. Red means one of these failed; click "Details" to see which.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Card and rules data has no mistakes
+        run: python3 gen/check.py
+      - name: Printed cards are up to date with data/
+        run: python3 gen/build.py --check
+      - name: Rules engine tests (including the comparison with the simulator)
+        run: npm test

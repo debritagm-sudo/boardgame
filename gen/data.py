@@ -7,8 +7,19 @@ built here from rules-config.json, so a rule change also updates the cards.
 import json, os
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-GAME = json.load(open(os.path.join(ROOT, "data", "game-data.json"), encoding="utf-8"))
-RULES = json.load(open(os.path.join(ROOT, "data", "rules-config.json"), encoding="utf-8"))
+
+
+def load(name):
+    path = os.path.join(ROOT, "data", name)
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise SystemExit(f"data/{name} has a punctuation mistake on line {e.lineno}, column {e.colno}: {e.msg}.\n"
+                         "Look for a missing comma or quote just before that spot (or an extra comma before a } or ]).")
+
+
+GAME = load("game-data.json")
+RULES = load("rules-config.json")
 
 WORDS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
 
