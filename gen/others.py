@@ -1,5 +1,6 @@
 """Weather types, market events, market conditions, awards, mills, player aid."""
 from common import esc, k
+from data import GAME, RULES, fill, money, word, output, hardwood_mills_text
 
 S = 'stroke="#3B2A1E"'
 
@@ -74,23 +75,13 @@ def wscene(kind):
     return f'<svg width="196" height="104" viewBox="0 0 196 104" role="img" aria-label="Weather scene">{"".join(o)}</svg>'
 
 
-OK = '<span class="ok">Workable</span>'
-NO = '<span class="no">Shut down</span>'
-NA = '<span class="na">Not workable</span>'
-FT = "Work anyway at ½ output for −1 reputation. Forwarders work at full output."
-WEATHER = [  # season, month, title, kind, count, upland, wet, frozen, footer, header color, text color
-    ("Spring", "April", "Mud Season", "mud", 5, NO, NO, NA, FT, "#7A5C3A", "#FFF4DC"),
-    ("Spring", "May", "Drying Out", "drying", 4, OK, NO, NA, FT, "#7A5C3A", "#FFF4DC"),
-    ("Spring", "May", "Early Dry Spell", "earlydry", 1, OK, OK, NA, "Good weather: every mill yard +1", "#7A5C3A", "#FFF4DC"),
-    ("Summer", "July", "Dry Spell", "dry", 5, OK, OK, NA, "Good weather: every mill yard +1", "#C9A227", "#1F1A14"),
-    ("Summer", "August", "Thunderstorms", "storm", 4, OK, NO, NA, FT, "#C9A227", "#1F1A14"),
-    ("Summer", "June", "Washout", "washout", 1, NO, NO, NA, FT, "#C9A227", "#1F1A14"),
-    ("Fall", "September", "Crisp & Clear", "clear", 5, OK, OK, NA, "Good weather: every mill yard +1", "#B4521C", "#FFF4DC"),
-    ("Fall", "October", "Steady Rain", "rain", 4, OK, NO, NA, FT, "#B4521C", "#FFF4DC"),
-    ("Fall", "November", "Nor'easter", "noreaster", 1, NO, NO, NA, FT, "#B4521C", "#FFF4DC"),
-    ("Winter", "December", "Hard Freeze", "freeze", 8, OK, OK, OK, "Frozen-only sales open. Snow never stops work.", "#2E5F6B", "#FFF4DC"),
-    ("Winter", "January", "January Thaw", "thaw", 2, OK, NO, NO, "2 of 10 winter cards are thaws.", "#2E5F6B", "#FFF4DC"),
-]
+EFFECT_HTML = {"work": '<span class="ok">Workable</span>', "shut": '<span class="no">Shut down</span>',
+               "closed": '<span class="na">Not workable</span>'}
+SEASONS = {s["id"]: s for s in GAME["seasons"]}
+# season, month, title, kind, count, upland, wet, frozen, footer, header color, text color, good weather
+WEATHER = [(SEASONS[w["season"]]["name"], w["month"], w["title"], w["art"], w["count"], EFFECT_HTML[w["upland"]],
+            EFFECT_HTML[w["wet"]], EFFECT_HTML[w["frozen"]], fill(w["footer"]), SEASONS[w["season"]]["weatherBanner"],
+            SEASONS[w["season"]]["weatherBannerText"], w["millYardBonus"] > 0) for w in GAME["weather"]]
 WEATHER_CSS = """.wc{position:relative;width:220px;height:308px;box-sizing:border-box;border:3px solid #3B2A1E;border-radius:16px;background:#F6EBD2;box-shadow:inset 0 0 0 4px #E9D6AE,inset 0 0 0 6px #6E4A2E,3px 4px 0 rgba(59,42,30,.35);padding:10px;display:flex;flex-direction:column;gap:6px}
 .wart{height:104px;border:2.5px solid #3B2A1E;border-radius:90px 90px 10px 10px / 46px 46px 10px 10px;overflow:hidden}
 .tt{font-family:'Alegreya SC',serif;font-size:20px;font-weight:800;line-height:1;text-align:center}
@@ -108,8 +99,8 @@ WEATHER_CSS = """.wc{position:relative;width:220px;height:308px;box-sizing:borde
 
 
 def weather_card(w):
-    season, month, title, kind, count, up, wet, fr, foot, hc, tc = w
-    ft_style = ' style="font-style:normal;font-weight:700;background:#F6E2A6;border:2px solid #3B2A1E;border-radius:8px;padding:3px 6px"' if foot.startswith("Good") else ""
+    season, month, title, kind, count, up, wet, fr, foot, hc, tc, good = w
+    ft_style = ' style="font-style:normal;font-weight:700;background:#F6E2A6;border:2px solid #3B2A1E;border-radius:8px;padding:3px 6px"' if good else ""
     return f"""<div class="wc">
 <div class="wart">{wscene(kind)}</div>
 <div class="tg" style="background:{hc};color:{tc};border-radius:6px;padding:2px 0">{season} · {month}</div>
@@ -148,50 +139,10 @@ def icon(kind, color="#F2C230", up=True):
     return f'<svg width="100" height="110" viewBox="0 0 100 110" aria-hidden="true">{body}{arrow if show_arrow else ""}</svg>'
 
 
-EVENTS = [  # kind F (forecast) / B (breaking), title, text, flavor, icon, color, up
-    ("F", "Strong Maple Market", "Every mill pays <b>+$2k</b> per hard maple load next season.", "Sugarbush owners are calling foresters again.", "log", "#F2C230", True),
-    ("F", "Maple Glut", "Every mill pays <b>−$2k</b> per hard maple load next season.", "Every yard in the county is full of maple.", "log", "#F2C230", False),
-    ("F", "Oak Export Boom", "Every mill pays <b>+$2k</b> per red oak load next season.", "Containers are shipping oak overseas.", "log", "#C8432B", True),
-    ("F", "Oak Slump", "Every mill pays <b>−$2k</b> per red oak load next season.", "Tariffs have the export buyers sitting out.", "log", "#C8432B", False),
-    ("F", "Veneer Buyer in Town", "Walnut pays <b>+$4k</b> per load next season.", "He'll look at every log on your landing.", "log", "#6B3E26", True),
-    ("F", "Walnut Market Cools", "Walnut pays <b>−$3k</b> per load next season.", "Furniture orders dropped off.", "log", "#6B3E26", False),
-    ("F", "Housing Starts Up", "Softwood pays <b>+$1k</b> per load next season.", "Framing lumber is moving.", "bundle", "#3FA34D", True),
-    ("F", "Pallet Slump", "Softwood pays <b>−$1k</b> per load next season.", "Warehouses aren't ordering.", "bundle", "#3FA34D", False),
-    ("F", "Flooring Demand", "Hard maple and red oak each pay <b>+$1k</b> per load next season.", "Remodeling season is busy.", "log", "#C8432B", True),
-    ("F", "Mill Expansion", "Next season, one hardwood mill (most slots) opens <b>3 extra</b> delivery slots.", "A new saw line comes online.", "slots", "#FFFFFF", True),
-    ("F", "Saw Line Rebuild", "Next season, cover <b>3</b> delivery slots at the hardwood mill with the most slots.", "The headrig is down for repairs.", "slots", "#FFFFFF", False),
-    ("F", "Fuel Prices Easing", "Next season, fuel costs <b>$1k less</b> per working month for each machine (minimum $0).", "Prices at the pump are coming down.", "fuel", "#B3261E", False),
-    ("F", "Diesel Shortage Ahead", "Next season, pay <b>+$1k</b> fuel per working month for each machine that uses fuel.", "Distributors are rationing deliveries.", "fuel", "#B3261E", True),
-    ("F", "Interest Rates Rise", "In next season's upkeep, pay <b>+$1k</b> interest on every loan note.", "The bank sent a letter.", "coin", "#FFC83D", True),
-    ("B", "Diesel Price Spike", "This season: pay <b>+$1k</b> fuel per working month for each machine that uses fuel.", "Hand crews and small skidders shrug it off.", "fuel", "#B3261E", True),
-    ("B", "Mill Yard Fire", "The hardwood mill with the fullest yard covers <b>3</b> delivery slots this season.", "Nobody hurt; the log deck is a loss.", "fire", "#E0712B", True),
-    ("B", "Trucking Squeeze", "This season, each player who delivers any wood pays <b>$2k</b>.", "Too many loads, not enough drivers.", "truck", "#C8432B", True),
-    ("B", "Equipment Auction", "This season, used machines on the lot cost <b>$5k less</b>.", "A retiring logger sells out.", "tag", "#FFC83D", False),
-    ("B", "Lost-Time Accident", "Each player who worked shut-down ground this season pays <b>$3k</b> and skips their next working month.", "Rutted ground is dangerous ground.", "aid", "#B3261E", True),
-    ("B", "Landowner Referral", "Each player with reputation <b>7+</b> draws 1 timber sale and may buy it now at printed stumpage.", "Good work gets talked about.", "letter", "#F6EBD2", True),
-]
-
-CONDITIONS = [
-    ("High Fuel Prices", "All game: pay <b>+$1k</b> fuel per working month for each machine that uses fuel.", "fuel", "#B3261E", True),
-    ("Cheap Fuel", "All game: fuel costs are halved, rounded down.", "fuel", "#B3261E", False),
-    ("Strong Hardwood Market", "All game: every hardwood load pays <b>+$1k</b>.", "log", "#C8432B", True),
-    ("Softwood Boom", "All game: softwood pays <b>+$1k</b> per load.", "bundle", "#3FA34D", True),
-    ("Tight Credit", "All game: pay <b>+$1k</b> interest on every loan note in upkeep.", "coin", "#FFC83D", True),
-    ("Easy Credit", "Year 1: no interest on loans.", "coin", "#FFC83D", False),
-    ("Dealer Discounts", "All game: new machines cost <b>$10k less</b>.", "tag", "#FFC83D", False),
-    ("Wet Year", "Before shuffling, swap one good-weather card for a shut-down card in the spring and fall decks.", "cloud", "#8E9A9C", True),
-    ("Mild Winter", "Before shuffling, swap one Hard Freeze for an extra January Thaw.", "snow", "#2E5F6B", True),
-    ("Labor Shortage", "All game: pay <b>+$1k</b> upkeep for each machine and crew.", "hat", "#F07F22", True),
-]
-
-AWARDS = [
-    ("Volume King", "Most loads harvested."),
-    ("Specialty Wood", "Most hard maple and walnut delivered."),
-    ("Good Neighbor", "Highest reputation."),
-    ("Debt Free", "Fewest loan notes at the end."),
-    ("Steady Producer", "Most timber sales finished."),
-    ("Iron Collector", "Highest total resale value of machines."),
-]
+EVENTS = [("F" if e["kind"] == "forecast" else "B", e["title"], e["text"], e["flavor"], e["icon"], e["iconColor"], e["arrowUp"])
+          for e in GAME["marketEvents"] for _ in range(e.get("count", 1))]
+CONDITIONS = [(c["title"], c["text"], c["icon"], c["iconColor"], c["arrowUp"]) for c in GAME["marketConditions"]]
+AWARDS = [(a["title"], a["text"]) for a in GAME["awards"]]
 
 
 def ev_card(e):
@@ -220,25 +171,17 @@ def award_card(a):
 <div class="tg" style="background:#2F7FC1;color:#FFF4DC;border-radius:6px;padding:2px 0">End-game award</div>
 <div class="tt" style="font-size:22px">{esc(title)}</div>
 <div style="text-align:center;font-size:15px;line-height:1.35;padding:0 6px">{esc(text)}</div>
-<div style="margin-top:auto;align-self:center;font-family:'Alegreya SC',serif;font-size:22px;font-weight:800;background:#FFC83D;border:3px solid #3B2A1E;border-radius:50%;width:70px;height:70px;display:flex;align-items:center;justify-content:center">+$10k</div>
+<div style="margin-top:auto;align-self:center;font-family:'Alegreya SC',serif;font-size:22px;font-weight:800;background:#FFC83D;border:3px solid #3B2A1E;border-radius:50%;width:70px;height:70px;display:flex;align-items:center;justify-content:center">+{money(RULES["awards"]["points"])}</div>
 <div class="fl" style="font-size:11px">Ties: each tied player scores it.</div>
 </div>"""
 
 
 # ---------------- mills ----------------
-MILLS = [
-    # name, kind, header color, prices[(label, price)], quirk, base slots 2p, extra 3-4p, quota
-    ("Catskill Hardwood Lumber", "hard", "#6B3E26", [("Walnut", 17), ("Hard maple", 8), ("Red oak", 6)], "Walnut buyer: pays $1k extra per walnut load (included).", 13, 0, True),
-    ("Stony Brook Flooring", "hard", "#8E3B24", [("Hard maple", 9), ("Red oak", 7), ("Walnut", 15)], "Flooring mill: top prices for maple and oak, less for walnut.", 13, 0, True),
-    ("Ridgeline Veneer", "hard", "#4A3A5A", [("Walnut", 20), ("Hard maple", 9)], "Veneer buyer: best prices, few slots, buys no oak.", 8, 0, True),
-    ("Valley Pallet & Grade", "hard", "#5A6E2E", [("Red oak", 5), ("Hard maple", 6), ("Walnut", 12)], "Takes anything, pays less. Never runs short of slots.", 18, 0, True),
-    ("Delaware River Hardwoods", "hard", "#2F5E7A", [("Red oak", 8), ("Hard maple", 7), ("Walnut", 16)], "Export yard: best oak prices in the region.", 14, 0, True),
-    ("Twin Hollow Sawmill", "hard", "#7A5A2E", [("Hard maple", 8), ("Red oak", 6), ("Walnut", 16)], "Small family mill: few slots, but its yard never fills (no quota).", 9, 0, False),
-    ("Mohawk Valley Pine", "soft", "#2E8A3E", [("Softwood", 3), ("Hard maple", 5)], "Takes low-grade maple, so swamp sales always have a buyer.", 14, 6, True),
-    ("North Branch Stud Mill", "soft", "#2E5F6B", [("Softwood", 4)], "Stud mill: pays more, fewer slots, softwood only.", 10, 4, True),
-    ("Schoharie Post & Pole", "soft", "#5A7A3A", [("Softwood", 3)], "Bundle bonus: +$2k for every full bundle delivered.", 12, 4, True),
-    ("Adirondack Log Home Co.", "soft", "#8A5E3A", [("Softwood", 5)], "Top softwood price, but takes full bundles only.", 6, 2, True),
-]
+SPECIES = GAME["species"]
+# name, kind, header color, prices[(label, price)], quirk, base slots 2p, extra 3-4p, quota
+MILLS = [(m["name"], "hard" if m["kind"] == "hardwood" else "soft", m["color"],
+          [(SPECIES[sp]["name"], p) for sp, p in m["prices"].items()], m["quirk"], m["slots"], m["extraSlots3to4Players"], m["quota"])
+         for m in GAME["mills"]]
 MILL_CSS = """.mb{position:relative;width:470px;align-self:start;box-sizing:border-box;border:3px solid #3B2A1E;border-radius:20px;background:#F6EBD2;box-shadow:inset 0 0 0 5px #E9D6AE,4px 5px 0 rgba(59,42,30,.3);overflow:hidden;display:flex;flex-direction:column}
 .ml2{font-family:'Alegreya SC',serif;font-size:15px;font-weight:800}
 .pr{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
@@ -272,6 +215,9 @@ def mill_header(m):
             f'<div style="position:absolute;left:14px;top:30px;font-family:\'Alegreya SC\',serif;font-size:18px;font-weight:800;color:#FFF4DC;background:{hc};border:2.5px solid #3B2A1E;padding:4px 22px 5px;clip-path:polygon(0 0,100% 0,93% 50%,100% 100%,0 100%,7% 50%);white-space:nowrap">{esc(name)}</div></div>')
 
 
+YARD = RULES["millYard"]
+
+
 def mill_board(m):
     name, kind, hc, prices, quirk, base, extra, quota = m
     rows = "".join(f'<div class="pr"><span class="pm">{k(p)}</span><span class="tk">±</span><span>{esc(l)}{' <span style="font-weight:500">(bundle ' + k(p * 5) + ')</span>' if l == "Softwood" else ""}</span></div>' for l, p in prices)
@@ -284,27 +230,28 @@ def mill_board(m):
         cells = [f'<span class="bs">{lanes}</span>'] * base + ['<span class="bs dash"></span>'] * extra
         slot_html = f'<div style="display:flex;gap:5px;flex-wrap:wrap;width:420px">{"".join(cells)}</div>'
         slot_lbl = "Bundle slots · 1 bundle or 5 sticks, any mix"
-    yard = "".join(f'<span class="y{" ry" if i >= 6 else ""}">{i}</span>' for i in range(9))
+    yard = "".join(f'<span class="y{" ry" if i >= YARD["quotaAt"] else ""}">{i}</span>' for i in range(YARD["spaces"]))
     return f"""<div class="mb">{mill_header(m)}
 <div style="padding:14px 18px;display:flex;flex-direction:column;gap:12px">
 <div style="display:flex;gap:16px"><div style="display:flex;flex-direction:column;gap:6px"><span class="ml2">Pays per load</span>{rows}</div>
 <div style="flex:1;align-self:flex-start;background:{'#F6E2A6' if kind == 'hard' else '#DCEFD6'};border:2px solid #3B2A1E;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.4">{esc(quirk)}</div></div>
-<div style="display:flex;flex-direction:column;gap:6px"><span class="ml2">{slot_lbl}</span>{slot_html}<span style="font-size:11px;font-style:italic;color:#5A4030">{(str(base) + ' slots. 2 players use one hardwood mill; 3–4 players use two.') if kind == 'hard' else (str(base) + ' slots in 2-player games; dashed slots open in 3–4.')}</span></div>
-{'<div style="display:flex;flex-direction:column;gap:6px"><span class="ml2">Mill yard</span><div style="display:flex;gap:3px">' + yard + '</div><span style="font-size:11px;font-style:italic;color:#5A4030">Reach red: cover 3 slots next season.</span></div>' if quota else '<div style="background:#DCEFD6;border:2px solid #3B2A1E;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700">No mill yard track: this mill never goes on quota.</div>'}
+<div style="display:flex;flex-direction:column;gap:6px"><span class="ml2">{slot_lbl}</span>{slot_html}<span style="font-size:11px;font-style:italic;color:#5A4030">{(str(base) + ' slots. ' + hardwood_mills_text()) if kind == 'hard' else (str(base) + ' slots in 2-player games; dashed slots open in 3–4.')}</span></div>
+{'<div style="display:flex;flex-direction:column;gap:6px"><span class="ml2">Mill yard</span><div style="display:flex;gap:3px">' + yard + '</div><span style="font-size:11px;font-style:italic;color:#5A4030">Reach red: cover ' + str(YARD['slotsCovered']) + ' slots next season.</span></div>' if quota else '<div style="background:#DCEFD6;border:2px solid #3B2A1E;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700">No mill yard track: this mill never goes on quota.</div>'}
 </div></div>"""
 
 
-AID = """<div style="width:420px;box-sizing:border-box;border:3px solid #3B2A1E;border-radius:20px;background:#F6EBD2;box-shadow:inset 0 0 0 5px #E9D6AE,inset 0 0 0 7px #6E4A2E,4px 5px 0 rgba(59,42,30,.35);padding:22px 26px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.4">
+R, W, MARKET = RULES, RULES["wetGround"], RULES["timberMarket"]
+AID = f"""<div style="width:420px;box-sizing:border-box;border:3px solid #3B2A1E;border-radius:20px;background:#F6EBD2;box-shadow:inset 0 0 0 5px #E9D6AE,inset 0 0 0 7px #6E4A2E,4px 5px 0 rgba(59,42,30,.35);padding:22px 26px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.4">
 <div style="font-family:'Alegreya SC',serif;font-size:26px;font-weight:800;text-align:center">Each Season</div>
 <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
-<li><b>Setup:</b> refresh the timber market and equipment lot (two oldest leave), reveal the forecast and weather month 1.</li>
-<li><b>Actions:</b> 3 each, one at a time, starting with the chainsaw holder.</li>
-<li><b>Production:</b> for each month, reveal weather; shut-down crews may work anyway (½ output, forwarders full; −1 reputation). Output = slowest slot. Deliver in turn order.</li>
+<li><b>Setup:</b> refresh the timber market and equipment lot ({word(MARKET['refreshPerSeason'])} {MARKET['discard']} leave), reveal the forecast and weather month 1.</li>
+<li><b>Actions:</b> {R['actionsPerSeason']} each, one at a time, starting with the chainsaw holder.</li>
+<li><b>Production:</b> for each month, reveal weather; shut-down crews may work anyway ({output(W['output'])} output, forwarders {output(W['forwarderOutput'])}; −{W['reputationLoss']} reputation). Output = slowest slot. Deliver in turn order.</li>
 <li><b>Upkeep:</b> pay upkeep and loan interest, check contract deadlines, update mill yards, pass the chainsaw left.</li>
 </ol>
 <div style="font-family:'Alegreya SC',serif;font-size:20px;font-weight:800">Actions</div>
-<div>Buy a timber sale · Scout (draw 3, keep 1+) · Buy equipment · Sell equipment</div>
+<div>Buy a timber sale · Scout (draw {R['scouting']['draw']}, keep {R['scouting']['keepAtLeast']}+) · Buy equipment · Sell equipment</div>
 <div style="font-family:'Alegreya SC',serif;font-size:20px;font-weight:800">Free any time</div>
-<div>Take or repay a loan ($10k each) · Pay a contract extension · Trade 5 softwood sticks for a bundle</div>
-<div style="margin-top:auto;background:#EEDDB8;border:2px solid #3B2A1E;border-radius:10px;padding:8px 10px;font-size:12.5px"><b>Final score:</b> cash + machine resale − $10k per loan note + awards (+$10k each).</div>
+<div>Take or repay a loan ({money(R['loans']['size'])} each) · Pay a contract extension · Trade 5 softwood sticks for a bundle</div>
+<div style="margin-top:auto;background:#EEDDB8;border:2px solid #3B2A1E;border-radius:10px;padding:8px 10px;font-size:12.5px"><b>Final score:</b> cash + machine resale − {money(R['loans']['size'])} per loan note + awards (+{money(R['awards']['points'])} each).</div>
 </div>"""

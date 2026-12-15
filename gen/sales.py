@@ -1,94 +1,31 @@
 """60 timber sale cards: data + painted scenes."""
-import random
-from common import SPECIES, STUMP, esc, k, medfs
+import os, random
+from common import SPECIES, esc, k, medfs
+from data import GAME, ROOT
 
-R = random.Random(1979)
-
-SKIES = ["#CFE3DC", "#F3DDB1", "#DCE7EC", "#EAD9E2", "#F6E2A6", "#D8E6C8"]
-
-TYPES = [
-    # key, label, count, vol range, mix, density, ground, deer chance, rep, term choices, ribbon color
-    ("pine", "Pine plantation", 14, (30, 45), {"sw": 1.0}, "H", "Upland", 0.0, False, [4, 4, 5], "#2E8A3E"),
-    ("swamp", "Swamp softwood", 5, (20, 30), {"sw": .8, "map": .2}, "H", "Frozen only", 0.0, False, [5], "#2E5F6B"),
-    ("mixed", "Mixed hardwood", 18, (12, 20), {"map": .4, "oak": .4, "sw": .2}, "M", "Upland", 0.3, False, [3, 4], "#8E3B24"),
-    ("bottom", "Bottomland hardwood", 9, (12, 18), {"oak": .5, "map": .3, "sw": .2}, "M", "Wet", 0.3, False, [4], "#5A6E2E"),
-    ("sugar", "Maple sugarbush", 9, (8, 14), {"map": .8, "oak": .2}, "M", "Upland", 0.5, True, [3], "#B07A10"),
-    ("walnut", "Walnut job", 5, (5, 8), {"wal": .7, "oak": .3}, "L", "Upland", 0.5, True, [3], "#6B3E26"),
-]
-
-SURNAMES = ["Hollister", "Van Etten", "Brainard", "Schermerhorn", "Becker", "Mattice", "Tompkins", "Rury", "Shafer",
-            "Vroman", "Zimmer", "Livingston", "Haverly", "Ostrander", "Quackenbush", "Wilber", "Dingman",
-            "Kniskern", "Lamont", "Pindar", "Sagendorf", "Truax", "Utter", "Warner", "Yerdon", "Bouck", "Cole",
-            "Dibble", "Empie", "Gage", "Hilts", "Ives", "Jessup", "Keyser", "Lasher", "Mereness", "Nethaway",
-            "Overbaugh", "Petrie", "Rose", "Spraker", "Tillapaugh", "Vanderwerken", "Wright", "Bellinger", "Crounse",
-            "Decker", "Ehle", "Frasier", "Goodrich", "Heller", "Ingraham", "Judd", "Krum", "Loucks", "Moak", "Nellis",
-            "Osterhout", "Putnam"]
-FEATURES = {
-    "pine": ["Pines", "Plantation", "Pine Rows", "Family Forest", "Tract"],
-    "swamp": ["Swamp Lot", "Spruce Swamp", "Cedar Bog", "Wet Woods"],
-    "mixed": ["Woodlot", "Family Forest", "Ridge", "Hill Lot", "Back Forty", "Farm Woods"],
-    "bottom": ["Creek Bottom", "Flats", "River Lot", "Bottoms"],
-    "sugar": ["Sugarbush", "Maple Hill", "Sap Woods"],
-    "walnut": ["Woodlot", "Homestead", "Fence Row", "Orchard Lot"],
-}
-STATE = {"pine": "State Forest Lot", "mixed": "State Forest Lot", "bottom": "State Forest Lot"}
-
-FLAVOR = {
-    "pine": ["Rows planted in the '70s and never thinned.", "Straight rows, easy skidding.", "A plantation ready for its first real cut.",
-             "Old Christmas-tree farm gone to timber.", "Flat ground and a good landing."],
-    "swamp": ["Only the deep cold lets you in here.", "Waits all year for frozen ground.", "Spruce, fir and a few soft maple.",
-              "Mats won't help: wait for ice."],
-    "mixed": ["Good maple, fair oak, a little pine.", "The forester marked it heavy.", "A classic Catskill woodlot.",
-              "Steep in the back, easy up front.", "Owner wants it done before hunting season.", "Some fine maple on the north slope."],
-    "bottom": ["Big oak on rich, wet ground.", "Floods every spring.", "Wait for dry ground or a hard freeze.", "Creek crossing needs a bridge."],
-    "sugar": ["Old taps and new tubing lines.", "The sugarmaker wants a light touch.", "Thin the culls, keep the best taps.",
-              "Steam rises from the sugarhouse in March."],
-    "walnut": ["A few trees worth a whole woodlot.", "The veneer buyer already called.", "Fence-row walnut, mind the wire.",
-               "Grandpa planted these in '52."],
-}
-
-
-def mixlogs(vol, mix):
-    logs, rem = {}, vol
-    items = list(mix.items())
-    for i, (sp, f) in enumerate(items):
-        n = rem if i == len(items) - 1 else round(vol * f)
-        n = min(n, rem)
-        if n > 0:
-            logs[sp] = n
-        rem -= n
-    return logs
+GROUND = {"upland": "Upland", "wet": "Wet", "frozen": "Frozen only"}
 
 
 def build():
-    used = set()
+    """Timber sale cards from data/game-data.json, in the shape card() expects."""
     cards = []
-    for key, label, count, (lo, hi), mix, dens, ground, deer, rep, terms, color in TYPES:
-        for i in range(count):
-            vol = R.randint(lo, hi)
-            logs = mixlogs(vol, mix)
-            if key in STATE and R.random() < 0.15:
-                name = f"{STATE[key]} {R.randint(3, 48)}"
-            else:
-                while True:
-                    name = f"{R.choice(SURNAMES)} {R.choice(FEATURES[key])}"
-                    if name not in used and len(name) <= 24:
-                        break
-            used.add(name)
-            stump = sum(STUMP[s] * n for s, n in logs.items())
-            cards.append(dict(type=key, label=label, name=name, logs=logs, vol=vol, dens=dens, ground=ground,
-                              deer=R.random() < deer, rep=rep, term=R.choice(terms), stump=stump,
-                              bond=max(2, round(stump / 9)), color=color, flavor=R.choice(FLAVOR[key]),
-                              sky=R.choice(SKIES), seed=R.randint(0, 9999)))
+    for s in GAME["timberSales"]:
+        t = GAME["saleTypes"][s["type"]]
+        cards.append(dict(type=s["type"], label=t["name"], name=s["name"], logs=s["logs"], vol=sum(s["logs"].values()),
+                          dens=s["density"], ground=GROUND[s["ground"]], deer=s["deerSeason"], rep=s["minReputation"],
+                          term=s["term"], stump=s["stumpage"], bond=s["bond"], color=t["color"], flavor=s["flavor"],
+                          sky=s["sky"], seed=s["artSeed"]))
     return cards
 
 
 # ---------- scenes (270 x 172) ----------
-ART = {"mixed", "pine", "swamp"}
+def has_art(name):
+    """True when art/<name>.jpg exists; build.py copies it into cards/art/."""
+    return os.path.exists(os.path.join(ROOT, "art", name + ".jpg"))
 
 
 def scene(c):
-    if c["type"] in ART:
+    if has_art(f'sale-{c["type"]}'):
         return f'<img src="art/sale-{c["type"]}.jpg" alt="{esc(c["label"])} scene" style="width:100%;height:100%;object-fit:cover;display:block">'
     r = random.Random(c["seed"])
     sky = c["sky"]
@@ -163,7 +100,7 @@ def scene(c):
     return f'<svg width="270" height="172" viewBox="0 0 270 172" role="img" aria-label="{esc(c["label"])} scene">' + "".join(o) + '</svg>'
 
 
-SEASON_BG = [("Spring", "sprout", "#DCE9C4"), ("Summer", "sun", "#F6E2A6"), ("Fall", "leaf", "#F2CFAF"), ("Winter", "flake", "#D6E6EA")]
+SEASON_BG = [(s["name"], s["icon"], s["color"]) for s in GAME["seasons"]]
 
 
 def card(c):
@@ -192,7 +129,7 @@ def card(c):
     if c["deer"]:
         extras.append("Deer season: no work Nov–Dec.")
     footer = f'<div class="fl">{" ".join(extras)} {foot}</div>' if not c["rep"] else \
-        f'<div class="fl" style="display:flex;gap:6px;align-items:center;justify-content:center"><span>{" ".join(extras) or foot}</span><span class="badge">Rep 4+</span></div>'
+        f'<div class="fl" style="display:flex;gap:6px;align-items:center;justify-content:center"><span>{" ".join(extras) or foot}</span><span class="badge">Rep {c["rep"]}+</span></div>'
     return f"""<div class="card">
 <div class="art">{scene(c)}</div>
 <div class="med" style="left:10px;background:#FFC83D"><span class="mn" style="font-size:{medfs(k(c['stump']))}px">{k(c['stump'])}</span><span class="ml">STUMPAGE</span></div>

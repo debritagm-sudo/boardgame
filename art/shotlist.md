@@ -36,5 +36,5 @@ Rules: modern equipment only, machines parked with no operators, no animals, no 
 - Download: in the ChatGPT tab run JS that fetches each new img[alt^="Generated image"] blob and clicks an <a download="loggame-NN-....png">. Gabe's computer shows a Save dialog; he must click Save (Downloads folder). If he's away, the files wait — tell him which to save.
 - Read access to C:\Users\valmi\Downloads is granted (read-only). Stage with device_stage_files.
 - Convert to 960×640 JPEG (quality 84) into /home/claude/canvas/project/art/ (sale-<type>.jpg, machine-<id>.jpg, ...).
-- Sale cards: add the type to ART in /home/claude/gen/sales.py, run build.py, then /tmp/fit.py on the changed files, publish only changed files + art in patch mode (check live version first; Gabe edits the canvas too).
+- Sale cards: no code change needed any more: art/sale-<type>.jpg is picked up automatically by gen/build.py (card data now lives in data/game-data.json). Run build.py, then /tmp/fit.py on the changed files, publish only changed files + art in patch mode (check live version first; Gabe edits the canvas too).
 - Placed so far: sale-mixed, sale-pine, sale-swamp.

@@ -1,5 +1,6 @@
 """Equipment card faces: every machine, new and used sides."""
 from common import esc, k, medfs
+from data import GAME, RULES, fill
 
 GROUND = '<path d="M0,146 C60,140 200,150 270,142 V164 H0 Z" fill="#8AA85E" stroke="#3B2A1E" stroke-width="2.4"/>'
 S = 'stroke="#3B2A1E"'
@@ -96,19 +97,23 @@ RUST = ('<g fill="#8E5A2E" stroke="#3B2A1E" stroke-width="1.2"><circle cx="66" c
         '<circle cx="176" cy="96" r="3.5"/><circle cx="90" cy="112" r="2.5"/></g>'
         '<rect x="118" y="98" width="24" height="7" fill="#B8C4C8" stroke="#3B2A1E" stroke-width="1.4" transform="rotate(-8 130 101)"/>')
 
-# name, kind, slot, size, rate text, rate number, density mods, color, new(price,resale) or None, used(price,resale) or None, upkeep, fuel, note
-MACHINES = [
-    ("Chainsaw Crew", "saw", "FELL or BUCK", "small", "fell or buck", "2", "0/0/0", "#B4521C", (3, 1), None, 1, 0, "A second crew may take your other slot. Starts every game."),
-    ("Bell Harvester", "bell", "FELL", "medium", "fell", "6", "−1/0/+1", "#B4521C", (60, 40), (40, 28), 2, 1, "Quick three-wheeler for selective cutting."),
-    ("Feller-buncher", "fb", "FELL", "big", "fell", "10", "−3/0/+3", "#B4521C", (120, 80), (80, 56), 6, 1, "Built for plantations and clearcuts."),
-    ("Processor", "proc", "FELL + BUCK", "big", "fells and bucks", "6", "−3/0/+3", "#B4521C", (140, 95), (95, 66), 6, 1, "One pass per tree: fills your fell and buck slots at full rate. Pair with a forwarder."),
-    ("Small Cable Skidder", "sskid", "EXTRACT", "small", "extract", "2", "0/0/0", "#2E5F6B", None, (6, 3), 1, 0, "No longer built. Starts every game."),
-    ("Medium Grapple Skidder", "mskid", "EXTRACT", "medium", "extract", "6", "−1/0/+1", "#2E5F6B", None, (15, 9), 2, 1, "No longer built: used only."),
-    ("Big Grapple Skidder", "bskid", "EXTRACT", "big", "extract", "10", "−3/0/+3", "#2E5F6B", (55, 37), (37, 26), 5, 1, "Drags whole trees, fast."),
-    ("Small Forwarder", "sfwd", "EXTRACT", "small", "extract", "4", "0/0/0", "#2E5F6B", (30, 20), (20, 14), 2, 1, "Low ground impact: works shut-down ground at full output (still −1 reputation). Needs in-woods bucking."),
-    ("Big Forwarder", "bfwd", "EXTRACT", "big", "extract", "8", "−3/0/+3", "#2E5F6B", (80, 54), (54, 38), 6, 1, "Low ground impact: works shut-down ground at full output (still −1 reputation). Needs in-woods bucking."),
-    ("Slasher", "slash", "BUCK", "big", "buck", "10", "no density effect", "#6B4E8A", (50, 34), (34, 24), 5, 1, "Bucks at the landing for skidder crews."),
-]
+def signed(n):
+    return "0" if n == 0 else (f"+{n}" if n > 0 else f"−{-n}")
+
+
+def machine_row(m):
+    """One machine from data/game-data.json as the tuple face() expects:
+    name, kind, slot, size, rate text, rate number, density mods, color, new(price,resale) or None,
+    used(price,resale) or None, upkeep, fuel, note"""
+    slot = (" or " if m["covers"] == "either" else " + ").join(p.upper() for p in m["processes"])
+    dm = m["densityModifier"]
+    dm = "/".join(signed(dm[d]) for d in "LMH") if dm else "no density effect"
+    side = lambda s: (m[s]["price"], m[s]["resale"]) if m[s] else None
+    return (m["name"], m["id"], slot, m["size"], m["rateText"], str(m["rate"]), dm, m["ribbonColor"], side("new"), side("used"),
+            RULES["upkeepPerSeason"][m["id"]], m["fuelPerMonth"], fill(m["note"]))
+
+
+MACHINES = [machine_row(m) for m in GAME["machines"]]
 BODY = {"saw": "#E0712B", "bell": "#E0B04A", "fb": "#D9A23A", "proc": "#E0B04A", "sskid": "#B3261E", "mskid": "#3F8A4A",
         "bskid": "#E0B04A", "sfwd": "#3F8A4A", "bfwd": "#E0B04A", "slash": "#B3261E"}
 USED_BODY = {"fb": "#A98A4E", "proc": "#B8994E", "bell": "#B8994E", "bskid": "#B8994E", "bfwd": "#B8994E", "sfwd": "#5E7A50", "slash": "#8E3A30", "mskid": "#5E7A50", "sskid": "#8E3A30", "saw": "#E0712B"}

@@ -1,0 +1,55 @@
+{
+  "_readme": "Rule numbers that are still being tested. The printed cards (gen/) and the computer game both read this file. Money is in thousands of dollars (10 means $10k). Every key that starts with _ is a note for people and is ignored by the code. PLACEHOLDER marks a number the design document leaves TBD.",
+
+  "seasons": 8,
+  "_seasons": "Rounds in a game: 2 years of 4 seasons.",
+
+  "actionsPerSeason": 3,
+  "_actionsPerSeason": "Main actions each player takes per season, one at a time around the table. The design doc suggests 2 if games run long.",
+
+  "startingCash": 40,
+  "_startingCash": "PLACEHOLDER (design doc: TBD). 40 is the value the simulator uses.",
+
+  "startingCrew": {"fell": "saw", "extract": "sskid", "buck": "saw"},
+  "_startingCrew": "Machine ids (see machines in game-data.json) every player starts with: two chainsaw crews and a small skidder.",
+
+  "reputation": {"start": 5, "min": 0, "max": 10},
+  "_reputation": "Start on 5; the player board track runs 0 to 10.",
+
+  "loans": {"size": 10, "interestPerSeason": 0.75},
+  "_loans": "Operating loan notes, always available. Interest is paid per note in upkeep. PLACEHOLDER: 0.75 ($750) is the simulator's value; the physical game needs a whole number.",
+
+  "upkeepPerSeason": {"saw": 1, "bell": 2, "fb": 6, "proc": 6, "sskid": 1, "mskid": 2, "bskid": 5, "sfwd": 2, "bfwd": 6, "slash": 5},
+  "_upkeepPerSeason": "Paid each season for each machine you own (printed on the equipment cards). From the design doc's balance pass: big machines $5k-6k, hand crews $1k.",
+
+  "wetGround": {"output": 0.5, "reputationLoss": 1, "forwarderOutput": 1, "forwarderReputationLoss": 1},
+  "_wetGround": "Working shut-down ground: output multiplier and reputation lost per month. Forwarders (low ground impact) use their own two numbers. Design doc: forwarders work at full output but still lose 1 reputation. The simulator's default was half output and no reputation loss for forwarders.",
+
+  "contracts": {"missedDeadlineReputationLoss": 1, "forfeitBond": true, "extensionFee": 2, "extensionSeasons": 1},
+  "_contracts": "Missing a sale's term forfeits its bond and costs reputation. PLACEHOLDER: the design doc gives no amounts for the reputation loss or the extension fee; an extension adds this many seasons to the term.",
+
+  "timberMarket": {"size": 4, "refreshPerSeason": 2, "discard": "oldest"},
+  "_timberMarket": "Face-up sales on the central board. Each season this many leave and are replaced. discard: oldest (recommended in the design doc) or newest.",
+
+  "scouting": {"draw": 3, "keepAtLeast": 1},
+  "_scouting": "Scout action: draw this many sales privately, keep at least this many. The design doc suggests draw 2, keep 1 if 4-player games run out of sales.",
+
+  "equipmentLot": {"size": 4, "refreshPerSeason": 2},
+  "_equipmentLot": "Face-up machines on the central board; the oldest leave each season.",
+
+  "millsByPlayerCount": {
+    "2": {"hardwood": 1, "softwood": 1},
+    "3": {"hardwood": 2, "softwood": 1},
+    "4": {"hardwood": 2, "softwood": 1}
+  },
+  "_millsByPlayerCount": "Mill boards drawn at setup. The 2-player hardwood capacity is the main lever on the small operator (design doc: about 13 slots).",
+
+  "millYard": {"spaces": 9, "quotaAt": 6, "slotsCovered": 3, "goodWeatherFill": 1},
+  "_millYard": "Mill yard track 0 to 8. Reaching the red space (quotaAt) covers this many delivery slots next season. Good-weather cards add goodWeatherFill to every yard.",
+
+  "marketConditionsDrawn": 2,
+  "_marketConditionsDrawn": "Market condition cards dealt face up at setup.",
+
+  "awards": {"drawn": 3, "points": 10},
+  "_awards": "End-game award cards dealt at setup, and what each is worth ($k). Tied players each score it."
+}
