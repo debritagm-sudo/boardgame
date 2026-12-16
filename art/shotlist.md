@@ -9,11 +9,11 @@ Rules: modern equipment only, machines parked with no operators, no animals, no 
 1. Sale – mixed hardwood landing (green forwarder, maple/oak piles, Catskill hills, fall)
 2. Sale – red pine plantation (yellow tracked feller-buncher, summer)
 3. Sale – spruce/fir swamp (red small forwarder, late winter, snow)
+4. Sale – bottomland hardwood (yellow grapple skidder, mat bridge, flooded trail, spring) – Dec 16
+5. Sale – maple sugarbush (cable skidder, blue tubing, sugarhouse, late winter) – Dec 16
+6. Sale – walnut job (walnut butt logs, saw on stump, grapple skidder, red barn, fall) – Dec 16
 
 ## To do (in this order)
-4. Sale – bottomland hardwood: oak floodplain along a river, spring, wet ground and a corduroy mat crossing, parked grapple skidder
-5. Sale – maple sugarbush: big sugar maples with blue sap tubing lines, light snow, small cable skidder parked, careful selective cut
-6. Sale – walnut job: open-grown black walnuts at a hayfield edge, early fall, a few high-value walnut butt logs on the ground, small crawler-free setup with a chainsaw and fuel jug on a stump
 7. Machine – chainsaw crew kit: modern chainsaw, fuel and bar-oil jugs, hard hat with face screen, chaps, on a stump
 8. Machine – small cable skidder (older, well used)
 9. Machine – medium grapple skidder (used)
@@ -36,5 +36,7 @@ Rules: modern equipment only, machines parked with no operators, no animals, no 
 - Download: in the ChatGPT tab run JS that fetches each new img[alt^="Generated image"] blob and clicks an <a download="loggame-NN-....png">. Gabe's computer shows a Save dialog; he must click Save (Downloads folder). If he's away, the files wait — tell him which to save.
 - Read access to C:\Users\valmi\Downloads is granted (read-only). Stage with device_stage_files.
 - Convert to 960×640 JPEG (quality 84) into /home/claude/canvas/project/art/ (sale-<type>.jpg, machine-<id>.jpg, ...).
-- Sale cards: no code change needed any more: art/sale-<type>.jpg is picked up automatically by gen/build.py (card data now lives in data/game-data.json). Run build.py, then /tmp/fit.py on the changed files, publish only changed files + art in patch mode (check live version first; Gabe edits the canvas too).
-- Placed so far: sale-mixed, sale-pine, sale-swamp.
+- Sale cards: add the type to ART in /home/claude/gen/sales.py, run build.py, then /tmp/fit.py on the changed files, publish only changed files + art in patch mode (check live version first; Gabe edits the canvas too).
+- Placed so far: all 6 sale scenes (sale-mixed, pine, swamp, bottom, sugar, walnut).
+- Waiting to be saved by Gabe: none.
+- Computer offline: retry every 2 hours, never stop (Gabe's instruction, Dec 16).
