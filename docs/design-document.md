@@ -110,7 +110,7 @@ The game lasts 2 years of 4 seasons each (8 rounds); each season runs through th
 
 - **Buy a timber sale** from the face-up market
 - **Scout:** draw 3 sales privately, keep at least 1 (hidden from other players)
-- **Buy equipment** from the lot, or **order from the dealer**: any machine still in the equipment deck, at its printed price + $5k (search the deck, then shuffle it)
+- **Buy equipment** from the lot
 - **Sell equipment** (resale value from the bank; machine goes to the lot on its used side)
 
 **Free actions (any time on your turn)**
@@ -195,7 +195,7 @@ A crew's output each month equals its slowest process (fell, extract, buck), adj
 **Financing:** buying a machine on credit adds a fixed payment every season. This is the main burden on big operators.
 
 - **Equipment financing (added Dec 2026):** when a machine costs more than your cash, pay at least ¼ of the price down (rounded up) and take $20k equipment notes for the rest. Each equipment note costs $1k interest per season (half the operating-loan rate) and counts −$20k in the final score; repay one for $20k as a free action. Market events that change loan interest affect operating loans only.
-- **Dealer orders (added Dec 2026):** the lot alone made big crews unreliable: in simulation only 12–41% of players aiming for a big crew ever built it, because the right machine often never came up. With dealer orders and financing, cut-to-length won 29% of 4-player games (was 14%) and the feller-buncher crew 29% (was 14%); Mid (Bell) became the strongest strategy (60%) and is worth watching.
+- **Dealer orders (tested and dropped Dec 2026):** ordering any machine left in the deck for +$5k made big crews reliable, but combined with financing the Bell and feller-buncher crews became the strongest strategies and the small hand crew fell to about a third of its fair share. Financing alone gave the most even game of the setups tested (`docs/balance-financing.md`). The rule stays in the computer game as an option that is off (`dealerOrder.enabled`).
 
 ## Weather and seasons
 

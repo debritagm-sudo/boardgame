@@ -22,8 +22,8 @@
   "equipmentFinancing": {"downPayment": 0.25, "noteSize": 20, "interestPerSeason": 1},
   "_equipmentFinancing": "Added Dec 2026 to make big machines reachable. When a machine costs more than your cash, pay at least this share of the price down (rounded up to a whole coin) and finance the rest with equipment notes: noteSize each, interestPerSeason per note in upkeep (half the operating-loan rate). Equipment notes can be repaid like loans and count -noteSize each in the final score.",
 
-  "dealerOrder": {"premium": 5},
-  "_dealerOrder": "Added Dec 2026: the Buy equipment action can instead order any machine still in the equipment deck from the dealer, at its printed price plus this premium.",
+  "dealerOrder": {"enabled": false, "premium": 5},
+  "_dealerOrder": "OFF since Dec 16, 2026 (balance check in docs/balance-financing.md: with financing it made big crews dominant and the hand crew weak). When enabled: the Buy equipment action can instead order any machine still in the equipment deck from the dealer, at its printed price plus this premium.",
 
   "upkeepPerSeason": {"saw": 1, "bell": 2, "fb": 6, "proc": 6, "sskid": 1, "mskid": 2, "bskid": 5, "sfwd": 2, "bfwd": 6, "slash": 5},
   "_upkeepPerSeason": "Paid each season for each machine you own (printed on the equipment cards). From the design doc's balance pass: big machines $5k-6k, hand crews $1k.",

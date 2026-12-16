@@ -192,7 +192,7 @@ test('Adirondack Log Home takes part bundles (no full-bundles-only rule)', () =>
 });
 
 test('dealer order: any machine left in the deck, at its price plus the premium', () => {
-  let s = newGame(D, rules(), humans(2), 'dealer');
+  let s = newGame(D, rules({ dealerOrder: { enabled: true, premium: 5 } }), humans(2), 'dealer');
   const pi = s.pending.p;
   s.lot = s.lot.filter((c) => c.id !== 'proc');
   s.players[pi].slots.extract = { id: 'sfwd', side: 'new', uid: 9001 }; // a processor needs a forwarder (system fit)
@@ -200,7 +200,7 @@ test('dealer order: any machine left in the deck, at its price plus the premium'
   const before = s.equipDeck.length;
   const o = machineOptions(D, s, pi).find((x) => x.source === 'dealer' && x.id === 'proc');
   assert.ok(o, 'a processor can be ordered');
-  assert.equal(o.price, machinePrice(D, s, { id: 'proc', side: 'new' }) + rules().dealerOrder.premium);
+  assert.equal(o.price, machinePrice(D, s, { id: 'proc', side: 'new' }) + 5);
   s.players[pi].cash = 500;
   s = applyMove(D, s, { kind: 'buyMachine', source: 'dealer', id: 'proc', slot: null });
   assert.equal(s.players[pi].slots.fell.id, 'proc');
@@ -209,7 +209,7 @@ test('dealer order: any machine left in the deck, at its price plus the premium'
 });
 
 test('equipment financing: down payment, equipment notes, half-rate interest, repay, score', () => {
-  const R = rules();
+  const R = rules({ dealerOrder: { enabled: true, premium: 5 } });
   const F = R.equipmentFinancing;
   let s = newGame(D, R, humans(2), 'finance');
   const pi = s.pending.p;

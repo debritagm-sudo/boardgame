@@ -601,7 +601,7 @@ export function machineOptions(D, s, pi) {
   for (const id in s.supply) if (s.supply[id] > 0) consider({ id, side: D.machine[id].new ? 'new' : 'used', uid: 0 }, 'supply', null);
   // Dealer order: any machine still in the equipment deck, at its price plus a premium.
   const dealer = s.rules.dealerOrder;
-  if (dealer) {
+  if (dealer && dealer.enabled !== false) {
     const seen = new Set();
     s.equipDeck.forEach((card, index) => {
       if (seen.has(card.id)) return;

@@ -242,6 +242,7 @@ def mill_board(m):
 
 R, W, MARKET = RULES, RULES["wetGround"], RULES["timberMarket"]
 FIN, DEALER = RULES["equipmentFinancing"], RULES["dealerOrder"]
+DEALER_TXT = f", <b>or order any machine left in the deck from the dealer (+{money(DEALER['premium'])})</b>" if DEALER.get("enabled", True) else ""
 DOWN = {0.25: "¼", 0.5: "½", 0.2: "⅕", 0.1: "1/10"}.get(FIN["downPayment"], f'{round(FIN["downPayment"] * 100)}%')
 AID = f"""<div style="width:420px;box-sizing:border-box;border:3px solid #3B2A1E;border-radius:20px;background:#F6EBD2;box-shadow:inset 0 0 0 5px #E9D6AE,inset 0 0 0 7px #6E4A2E,4px 5px 0 rgba(59,42,30,.35);padding:22px 26px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.4">
 <div style="font-family:'Alegreya SC',serif;font-size:26px;font-weight:800;text-align:center">Each Season</div>
@@ -252,7 +253,7 @@ AID = f"""<div style="width:420px;box-sizing:border-box;border:3px solid #3B2A1E
 <li><b>Upkeep:</b> pay upkeep and interest on loans and equipment notes, check contract deadlines, update mill yards, pass the chainsaw left.</li>
 </ol>
 <div style="font-family:'Alegreya SC',serif;font-size:20px;font-weight:800">Actions</div>
-<div>Buy a timber sale · Scout (draw {R['scouting']['draw']}, keep {R['scouting']['keepAtLeast']}+) · Buy equipment from the lot, <b>or order any machine left in the deck from the dealer (+{money(DEALER['premium'])})</b> · Sell equipment</div>
+<div>Buy a timber sale · Scout (draw {R['scouting']['draw']}, keep {R['scouting']['keepAtLeast']}+) · Buy equipment from the lot{DEALER_TXT} · Sell equipment</div>
 <div style="font-size:12.5px"><b>Financing:</b> if a machine costs more than your cash, pay {DOWN} down and take {money(FIN['noteSize'])} equipment notes for the rest ({money(FIN['interestPerSeason'])} interest per note each season).</div>
 <div style="font-family:'Alegreya SC',serif;font-size:20px;font-weight:800">Free any time</div>
 <div>Take or repay a loan ({money(R['loans']['size'])} each) · Repay an equipment note ({money(FIN['noteSize'])}) · Pay a contract extension · Trade 5 softwood sticks for a bundle</div>

@@ -284,7 +284,7 @@ function centralBoard() {
     const lead = s.players.map((p, i) => (vals[i] === best ? P.disc(P.PLAYER_COLORS[i]) : '')).join('');
     return C.chip('award', a.title, `award:${ai}`, `<span class="tile-tag">+${money(s.rules.awards.points)} ${lead}</span>`);
   }).join('');
-  const dealer = s.rules.dealerOrder ? ` · dealer orders +${money(s.rules.dealerOrder.premium)}` : '';
+  const dealer = s.rules.dealerOrder && s.rules.dealerOrder.enabled !== false ? ` · dealer orders +${money(s.rules.dealerOrder.premium)}` : '';
   return `<section class="central"><div class="crow">
   <div class="zone market"><h2>Timber market <span class="small">deck ${s.timberDeck.length}</span></h2><div class="minis">${market}</div></div>
   <div class="zone lot"><h2>Equipment lot <span class="small">deck ${s.equipDeck.length}${dealer}</span></h2><div class="minis">${lot || '<p class="small">Empty.</p>'}</div></div></div>
@@ -451,7 +451,7 @@ function decisionPanel() {
 // Dealer orders: any machine still in the equipment deck, at its price plus the premium.
 function dealerSection(pi) {
   const { D, s } = app;
-  if (!s.rules.dealerOrder) return '';
+  if (!s.rules.dealerOrder || s.rules.dealerOrder.enabled === false) return '';
   const opts = machineOptions(D, s, pi).filter((o) => o.source === 'dealer');
   if (!opts.length) return '';
   const open = app.showDealer;
