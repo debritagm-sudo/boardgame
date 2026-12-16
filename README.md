@@ -115,3 +115,7 @@ The game is a plain web page, served by GitHub Pages straight from the `main` br
 Every merge to `main` updates the site within a couple of minutes.
 
 To play from your own computer instead, run `python3 -m http.server` in the repository folder and open http://localhost:8000/web/. The game reads `data/`, so double-clicking `web/index.html` won't work.
+
+## Rules master copy
+
+`docs/design-document.md` in this repository is the master copy of the rules. The design doc in Claude is a copy kept in step with it.
