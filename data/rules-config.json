@@ -25,6 +25,9 @@
   "dealerOrder": {"enabled": false, "premium": 5},
   "_dealerOrder": "OFF since Dec 16, 2026 (balance check in docs/balance-financing.md: with financing it made big crews dominant and the hand crew weak). When enabled: the Buy equipment action can instead order any machine still in the equipment deck from the dealer, at its printed price plus this premium.",
 
+  "softwoodWork": {"rateMultiplier": 1.25, "saleTypes": ["pine", "swamp"]},
+  "_softwoodWork": "Crews cut softwood sale types faster than hardwood selection work: monthly output on these sales is the crew's rate times rateMultiplier (rounded down, at least 1), before the wet-ground cut. 1 = no speed-up. Set to 1.25 on Dec 16, 2026 with softwood mill prices +$1k a load (docs/balance-softwood.md).",
+
   "upkeepPerSeason": {"saw": 1, "bell": 2, "fb": 6, "proc": 6, "sskid": 1, "mskid": 2, "bskid": 5, "sfwd": 2, "bfwd": 6, "slash": 5},
   "_upkeepPerSeason": "Paid each season for each machine you own (printed on the equipment cards). From the design doc's balance pass: big machines $5k-6k, hand crews $1k.",
 

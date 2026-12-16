@@ -32,6 +32,7 @@ function simRules(ref) {
   r.awards = { drawn: 3, points: ref.rules.award };
   // Simulator default: half output on shut-down ground; forwarders work it free (fwd_free) at the same half output.
   r.wetGround = { output: ref.rules.push_rate, reputationLoss: 1, forwarderOutput: ref.rules.push_rate, forwarderReputationLoss: 0 };
+  r.softwoodWork = null; // the simulator has no softwood speed-up
   return r;
 }
 

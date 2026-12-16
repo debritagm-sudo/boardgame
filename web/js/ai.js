@@ -34,7 +34,7 @@ export const STRATEGIES = [
   S('Adaptive', { adaptive: true, borrow: 10 }),
   S('Conservative', { adaptive: true, borrow: 0, push: 'never', stop: 4 }),
   S('Leveraged rush', { plan: [['fell', 'fb'], ['extract', 'bskid'], ['buck', 'slash']], borrow: 30, push: 'always', repay: false }),
-  S('Softwood specialist', { plan: [['extract', 'bfwd'], ['fell', 'proc']], borrow: 20, swOnly: true }),
+  S('Softwood specialist', { plan: [['fell', 'fb'], ['extract', 'bskid'], ['buck', 'slash']], borrow: 20, swOnly: true }),
 ];
 
 export const strategyByName = (name) => STRATEGIES.find((x) => x.name === name) || STRATEGIES[5];
@@ -48,15 +48,16 @@ function credit(s, p, st) {
 
 // How much a strategy likes a sale (from sale_score in the simulator; prices are the best mill prices in this game).
 export function saleScore(D, s, p, st, id) {
-  return scoreSale(D, p, st, D.sale[id], (sp) => bestPrice(D, s, sp));
+  return scoreSale(D, p, st, D.sale[id], (sp) => bestPrice(D, s, sp), s.rules.softwoodWork);
 }
 
 // The same formula with any prices: sale has logs, density, ground, type and stumpage; priceOf(species) gives a price.
-export function scoreSale(D, p, st, card, priceOf) {
+export function scoreSale(D, p, st, card, priceOf, swWork = null) {
   const v = vol(card.logs);
   const gross = Object.entries(card.logs).reduce((a, [sp, n]) => a + priceOf(sp) * n, 0);
   const margin = (gross - card.stumpage) / v;
-  const r = crewRate(D, p, card.density);
+  let r = crewRate(D, p, card.density);
+  if (swWork && (swWork.saleTypes || []).includes(card.type)) r = Math.max(1, Math.floor(r * swWork.rateMultiplier));
   if (st.swOnly && (card.logs.sw || 0) < v * 0.6) return -1;
   let score;
   if (st.pref === 'value') score = margin * 2 + r * margin * 0.5;

@@ -242,6 +242,8 @@ def mill_board(m):
 
 R, W, MARKET = RULES, RULES["wetGround"], RULES["timberMarket"]
 FIN, DEALER = RULES["equipmentFinancing"], RULES["dealerOrder"]
+SWW = RULES.get("softwoodWork") or {}
+SW_TXT = (f"; ×{SWW['rateMultiplier']:g} on pine and swamp sales, rounded down" if SWW.get("rateMultiplier", 1) != 1 else "")
 DEALER_TXT = f", <b>or order any machine left in the deck from the dealer (+{money(DEALER['premium'])})</b>" if DEALER.get("enabled", True) else ""
 DOWN = {0.25: "¼", 0.5: "½", 0.2: "⅕", 0.1: "1/10"}.get(FIN["downPayment"], f'{round(FIN["downPayment"] * 100)}%')
 AID = f"""<div style="width:420px;box-sizing:border-box;border:3px solid #3B2A1E;border-radius:20px;background:#F6EBD2;box-shadow:inset 0 0 0 5px #E9D6AE,inset 0 0 0 7px #6E4A2E,4px 5px 0 rgba(59,42,30,.35);padding:22px 26px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.4">
@@ -249,7 +251,7 @@ AID = f"""<div style="width:420px;box-sizing:border-box;border:3px solid #3B2A1E
 <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px">
 <li><b>Setup:</b> refresh the timber market and equipment lot ({word(MARKET['refreshPerSeason'])} {MARKET['discard']} leave), reveal the forecast and weather month 1.</li>
 <li><b>Actions:</b> {R['actionsPerSeason']} each, one at a time, starting with the chainsaw holder.</li>
-<li><b>Production:</b> for each month, reveal weather; shut-down crews may work anyway ({output(W['output'])} output, forwarders {output(W['forwarderOutput'])}; −{W['reputationLoss']} reputation). Output = slowest slot. Deliver in turn order.</li>
+<li><b>Production:</b> for each month, reveal weather; shut-down crews may work anyway ({output(W['output'])} output, forwarders {output(W['forwarderOutput'])}; −{W['reputationLoss']} reputation). Output = slowest slot{SW_TXT}. Deliver in turn order.</li>
 <li><b>Upkeep:</b> pay upkeep and interest on loans and equipment notes, check contract deadlines, update mill yards, pass the chainsaw left.</li>
 </ol>
 <div style="font-family:'Alegreya SC',serif;font-size:20px;font-weight:800">Actions</div>

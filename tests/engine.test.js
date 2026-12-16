@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { D, RULES } from './helpers.js';
-import { newGame, applyMove, totalResale, saleCost, machineOptions, interestCost, finalScores, machinePrice } from '../web/js/engine.js';
+import { newGame, applyMove, totalResale, saleCost, machineOptions, interestCost, finalScores, machinePrice, saleRate, crewRate } from '../web/js/engine.js';
 import { STRATEGIES, playComputers, aiStep } from '../web/js/ai.js';
 
 const computers = (n) => Array.from({ length: n }, (_, i) => ({ name: `P${i + 1}`, kind: 'ai', strategy: STRATEGIES[(i * 4 + n) % 9].name }));
@@ -240,4 +240,18 @@ test('every card in data/ can be dealt and played (the decks are complete)', () 
   assert.equal(s.equipDeck.length + s.lot.length, D.data.machines.reduce((a, m) => a + m.inDeck, 0));
   for (const season of D.data.seasons) assert.equal(s.weatherDecks[season.id].length + (season.id === 'spring' ? 1 : 0), D.data.weather.filter((w) => w.season === season.id).reduce((a, w) => a + w.count, 0));
   assert.ok(D.data.timberSales.every((x) => vol(x.logs) > 0));
+});
+
+test('softwood speed-up: crews cut pine and swamp sales faster, hardwood sales at the normal rate', () => {
+  const R = rules({ softwoodWork: { rateMultiplier: 1.25, saleTypes: ['pine', 'swamp'] } });
+  const s = newGame(D, R, humans(2), 'softwood');
+  const p = s.players[0];
+  p.slots = { fell: { id: 'fb', side: 'new', uid: 1 }, extract: { id: 'bskid', side: 'new', uid: 2 }, buck: { id: 'slash', side: 'new', uid: 3 } };
+  const pine = D.data.timberSales.find((x) => x.type === 'pine');
+  const mixed = D.data.timberSales.find((x) => x.type === 'mixed');
+  assert.equal(saleRate(D, s, p, pine), Math.floor(crewRate(D, p, pine.density) * 1.25));
+  assert.equal(saleRate(D, s, p, mixed), crewRate(D, p, mixed.density));
+  const off = newGame(D, rules({ softwoodWork: { rateMultiplier: 1, saleTypes: ['pine', 'swamp'] } }), humans(2), 'softwood');
+  off.players[0].slots = p.slots;
+  assert.equal(saleRate(D, off, off.players[0], pine), crewRate(D, p, pine.density));
 });

@@ -117,6 +117,15 @@ export function crewRate(D, p, dens = 'M') {
   return Math.min(...PROCESSES.map((proc) => processRate(D, p.slots[proc], proc, dens)));
 }
 
+// Loads a month on one sale: the crew's rate, times the softwood speed-up on softwood sale types
+// (plantation and swamp softwood cut faster than hardwood selection work; rules-config softwoodWork).
+export function saleRate(D, s, p, card) {
+  const rate = crewRate(D, p, card.density);
+  const sw = s.rules.softwoodWork;
+  if (!sw || !(sw.saleTypes || []).includes(card.type)) return rate;
+  return Math.max(1, Math.floor(rate * sw.rateMultiplier));
+}
+
 export function processRates(D, p, dens = 'M') {
   return Object.fromEntries(PROCESSES.map((proc) => [proc, processRate(D, p.slots[proc], proc, dens)]));
 }
@@ -628,7 +637,7 @@ export function workOptions(D, s, pi, m) {
     let status = w ? w[card.ground] : 'closed';
     if (card.deerSeason && deer) status = 'closed';
     if (status === 'closed') continue;
-    const rate = crewRate(D, p, card.density);
+    const rate = saleRate(D, s, p, card);
     let loads = rate;
     let repLoss = 0;
     if (status === 'shut') {

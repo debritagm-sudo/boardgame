@@ -177,6 +177,7 @@ A crew's output each month equals its slowest process (fell, extract, buck), adj
 - **Bottleneck:** output = rate of the slowest process.
 - **Two-process machines:** a chainsaw crew covers one slot only. A processor fells and bucks in one pass, filling the fell and buck slots at its full rate (6 loads a month). Simulation showed the old split-effort rule made cut-to-length unwinnable (0% of games); without the split, all four strategies win games in 4-player play (small 25%, mid 24%, cut-to-length 15%, big 36%).
 - **Density:** big machines gain on high-density sales and lose on low-density ones; small machines are about the same everywhere.
+- **Softwood speed (added Dec 2026):** crews cut pine plantation and swamp softwood sales at 1.25× their rate, rounded down (a 10-load crew cuts 12, a 6-load crew 7, a chainsaw crew still 2). Uniform plantation stems cut faster than hardwood selection work.
 - **System fit:** forwarder crews must buck in the woods (chainsaw or processor). Skidder crews buck at the landing (slasher or chainsaw). The chainsaw fits either system.
 - **Ground impact:** forwarders work shut-down ground at full output instead of half, but still lose 1 reputation per month. (Free wet-ground work made cut-to-length win 63% of 4-player games in simulation.)
   - **Upkeep (balance pass):** big machines pay $2k more upkeep per season (feller-buncher, processor and big forwarder $6k; big skidder and slasher $5k); hand crews pay $1k. In a 9-strategy simulation this cut the balance spread from 0.84 to 0.52, with every strategy except softwood-only winning 8–45% of its 4-player games.
@@ -230,6 +231,8 @@ Mills buy any species they accept, up to a limited number of delivery slots per 
 **Undeliverable wood:** stays decked at the landing until a later season. Open question: whether decked hardwood loses value over summer from stain.
 
 **Prices:** each mill board prints its prices; market conditions and market events adjust them with ± tokens placed on the mill board.
+
+**Softwood balance (Dec 2026):** softwood mill prices were raised $1k a load (Mohawk Valley Pine $4k, North Branch Stud Mill $5k, Schoharie Post & Pole $4k plus its bundle bonus, Adirondack Log Home Co. $6k) together with the softwood speed rule. Before, a softwood-only operator won about 1–3% of 4-player games even when played well; with both changes it wins close to its fair share at 2 and 4 players without pushing any other strategy out (`docs/balance-softwood.md`).
 
 - **Forecast events** are revealed a season ahead and can be large.
 - **Breaking news** events take effect immediately and are modest or temporary.
