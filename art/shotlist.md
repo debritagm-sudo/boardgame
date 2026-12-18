@@ -33,7 +33,7 @@ Rules: modern equipment only, machines parked with no operators, no animals, no 
 23. Box cover / board header: wide panoramic logging landing at sunrise with several machines parked, 16:9
 
 ## Accuracy (Gabe, Dec 18: "some of these images look too inaccurate")
-Before each new machine prompt: WebSearch for 2–3 real examples of that machine type (manufacturer product pages: Tigercat, John Deere, Ponsse, Komatsu, Bell, Barko, Waratah, CTR/Hultdins slasher decks), note the defining features (arch/grapple position, boom type, cab placement, wheel/track count, bunk layout, head type), and write them into the prompt as plain words. Never paste or upload a real photo into ChatGPT (copyright); describe features in words only.
+Before each new machine prompt (and fix 04/05/06/09 first once the To do list is done, then the minor ones): WebSearch for 2–3 real examples of that machine type (manufacturer product pages: Tigercat, John Deere, Ponsse, Komatsu, Bell, Barko, Waratah, CTR/Hultdins slasher decks), note the defining features (arch/grapple position, boom type, cab placement, wheel/track count, bunk layout, head type), and write them into the prompt as plain words. Never paste or upload a real photo into ChatGPT (copyright); describe features in words only.
 
 ## Review phase (start when the To do list is empty)
 For every image, in order 1→23:
@@ -45,7 +45,14 @@ For every image, in order 1→23:
 Corrections use the same ~3/day ChatGPT allowance.
 
 ## Review log
-- (empty)
+Pre-review of the 6 sale scenes (Dec 18, desk check against references; corrections not yet made). Fix in this order:
+- 06 Walnut job – FIX (high): log ends are orange/tan; black walnut heartwood is chocolate brown with a thin ring of white sapwood. Trees have broad simple leaves; black walnut has long pinnately compound leaves (many narrow leaflets) and dark, deeply ridged diamond-pattern bark. Skidder grapple sits on a long loader-style boom; should be a grapple on a rear arch (or short swing boom) close behind the rear axle.
+- 05 Sugarbush – FIX (high): blue tubing is drawn as thick rope wrapped around trunks. Real systems: thin 5/16" lateral lines running tree to tree, short drop lines from a spout to a T on the lateral, and larger mainline pipe tied to tight high-tensile wire. Maples in late winter should be leafless (orange leaves left on some trees).
+- 04 Bottomland – FIX (medium): grapple on a long knuckle boom like a forwarder crane; make it a dual-arch grapple close behind the rear axle. Called spring but one tree has red fall leaves; make it fresh spring green. Mat crossing reads as loose boards; real timber mats are heavy hardwood timbers bolted together.
+- 01 Mixed hardwood – minor: all log ends a uniform bright orange; sugar maple ends are creamy white, red oak light pinkish-brown with dark bark. Otherwise OK (forwarder, bunks, stakes, crane behind cab).
+- 02 Pine plantation – minor: felling head reads as a grab with arms over a block; a feller-buncher head has a horizontal disc saw at the bottom and accumulator arms holding standing stems. Bunched stems should be whole trees with crowns, butts lined up, not short bolts.
+- 03 Spruce swamp – minor: log ends orange; spruce/fir ends are pale cream. Otherwise OK.
+Machine notes for the remaining prompts: skidder grapples mount on the rear articulation on an arch or swing boom (USFS equipment catalog). 09 medium grapple skidder has the same long-boom fault – add to the fix list.
 
 ## Pipeline (Gabe approved downloads on Dec 15)
 - Download: in the ChatGPT tab run JS that fetches each new img[alt^="Generated image"] blob and clicks an <a download="loggame-NN-....png">. Gabe's computer shows a Save dialog; he must click Save (Downloads folder). If he's away, the files wait — tell him which to save.
