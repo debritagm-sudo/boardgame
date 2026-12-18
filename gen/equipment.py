@@ -1,4 +1,6 @@
 """Equipment card faces: every machine, new and used sides."""
+import os
+
 from common import esc, k, medfs
 from data import GAME, RULES, fill
 
@@ -119,11 +121,22 @@ BODY = {"saw": "#E0712B", "bell": "#E0B04A", "fb": "#D9A23A", "proc": "#E0B04A",
 USED_BODY = {"fb": "#A98A4E", "proc": "#B8994E", "bell": "#B8994E", "bskid": "#B8994E", "bfwd": "#B8994E", "sfwd": "#5E7A50", "slash": "#8E3A30", "mskid": "#5E7A50", "sskid": "#8E3A30", "saw": "#E0712B"}
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def picture(kind, col, side, label):
+    """Painted art from art/machine-<id>.jpg when it exists (used side shown weathered), else the drawn machine."""
+    if os.path.exists(os.path.join(ROOT, "art", f"machine-{kind}.jpg")):
+        worn = "filter:saturate(.7) sepia(.25) brightness(.97);" if side == "used" and kind != "saw" else ""
+        return f'<img src="art/machine-{kind}.jpg" alt="{label}" style="width:100%;height:100%;object-fit:cover;display:block;{worn}">'
+    art = draw(kind, col) + (RUST if side == "used" and kind != "saw" else "")
+    return f'<svg width="270" height="164" viewBox="0 0 270 164" role="img" aria-label="{label}">{art}</svg>'
+
+
 def face(m, side):
     name, kind, slot, size, rtext, rate, dm, ribc, new, used, upk, fuel, note = m
     price, resale = new if side == "new" else used
     col = BODY[kind] if side == "new" else USED_BODY[kind]
-    art = draw(kind, col) + (RUST if side == "used" and kind != "saw" else "")
     bg = "#D7E8E2" if side == "new" else "#E4DECB"
     tag = {"new": "New", "used": "Used" if new else "Used only"}[side]
     if kind == "saw":
@@ -135,7 +148,7 @@ def face(m, side):
              + '</div>') if "/" in dm else '<div style="width:100%;text-align:center;font-size:12px;font-weight:700;padding:4px 0;border-radius:7px;border:2px solid #3B2A1E;background:#EEDDB8">Density: no effect on bucking</div>'
     slotbg = {"FELL": "#F2CFAF", "EXTRACT": "#CFE0E3", "BUCK": "#DCCFE8"}.get(slot.split()[0], "#F2CFAF")
     return f"""<div class="card" style="background:{'#F6EBD2' if side == 'new' else '#EFE2C4'}">
-<div class="arq" style="background:{bg}"><svg width="270" height="164" viewBox="0 0 270 164" role="img" aria-label="{esc(name)}, {tag.lower()}, parked">{art}</svg></div>
+<div class="arq" style="background:{bg}">{picture(kind, col, side, f"{esc(name)}, {tag.lower()}, parked")}</div>
 <div class="med" style="left:10px;background:#FFC83D"><span class="mn" style="font-size:{medfs(k(price))}px">{k(price)}</span><span class="ml">PRICE</span></div>
 <div class="med" style="right:10px;background:{slotbg};font-size:8.5px;font-weight:800;letter-spacing:.03em;text-align:center">{slot.replace(' or ', '<br>or ').replace(' + ', '<br>+ ')}</div>
 <div class="rib" style="background:{ribc};margin-top:-18px;font-size:{15 if len(name) > 18 else 17}px">{esc(name)}</div>
