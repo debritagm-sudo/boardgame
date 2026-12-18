@@ -32,6 +32,21 @@ Rules: modern equipment only, machines parked with no operators, no animals, no 
 22. Weather – deep winter snow, frozen ground (good logging)
 23. Box cover / board header: wide panoramic logging landing at sunrise with several machines parked, 16:9
 
+## Accuracy (Gabe, Dec 18: "some of these images look too inaccurate")
+Before each new machine prompt: WebSearch for 2–3 real examples of that machine type (manufacturer product pages: Tigercat, John Deere, Ponsse, Komatsu, Bell, Barko, Waratah, CTR/Hultdins slasher decks), note the defining features (arch/grapple position, boom type, cab placement, wheel/track count, bunk layout, head type), and write them into the prompt as plain words. Never paste or upload a real photo into ChatGPT (copyright); describe features in words only.
+
+## Review phase (start when the To do list is empty)
+For every image, in order 1→23:
+1. Find 2–3 real reference photos of that machine type or scene (image_search / WebSearch; manufacturer pages preferred) and look at them.
+2. Compare: machine type and proportions, how the attachment mounts (skidder grapple on a rear arch close to the axle, forwarder loader crane behind the cab with bunks and stakes, feller-buncher saw head on a boom, processor/harvester head, Bell three-wheeler layout), wheel/track count, cab position, tire chains, log form and stacking, tree species look, no people/text, modern equipment only.
+3. List concrete faults. If any matter, open that image in ChatGPT (Edit on the image, or a reply quoting it) and give 1–3 specific corrections in words. Max 2 correction rounds per image; if still wrong after 2, regenerate from a rewritten prompt once, then flag it for Gabe.
+4. Download the corrected image (name: loggame-NN-<item>-v2.png), replace the card art, push to the repo and canvas.
+5. Log each image's verdict below (OK / fixed / flagged + the faults).
+Corrections use the same ~3/day ChatGPT allowance.
+
+## Review log
+- (empty)
+
 ## Pipeline (Gabe approved downloads on Dec 15)
 - Download: in the ChatGPT tab run JS that fetches each new img[alt^="Generated image"] blob and clicks an <a download="loggame-NN-....png">. Gabe's computer shows a Save dialog; he must click Save (Downloads folder). If he's away, the files wait — tell him which to save.
 - Read access to C:\Users\valmi\Downloads is granted (read-only). Stage with device_stage_files.
