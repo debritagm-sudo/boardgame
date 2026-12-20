@@ -1,6 +1,6 @@
 # Logging game art: ChatGPT shot list
 
-Chat: "Create logging landing image" in Gabe's ChatGPT (free plan, about 3 images a day; reset time moves each day (Dec 20: 9:30 AM Eastern)).
+Chat: "Create logging landing image" in Gabe's ChatGPT (free plan, about 3 images a day; reset time moves each day (Dec 21: about 9:40 AM Eastern)).
 Browser pane tab opened at chatgpt.com; Gabe is signed in.
 Every prompt starts with "Same style again." and ends with "No people. Wide 3:2, no text." (machines: "square 1:1, plain soft background").
 Rules: modern equipment only, machines parked with no operators, no animals, no text.
@@ -18,11 +18,11 @@ Rules: modern equipment only, machines parked with no operators, no animals, no 
 10. Machine – big grapple skidder (yellow, dual arch close behind rear axle, tire chains) – Dec 19 – WAITING: save not done (in ChatGPT chat, src ...41c3c55d1380)
 11. Machine – small forwarder (green/black, 8 wheels, light crane, empty bunk) – Dec 19 – WAITING (src ...eb897c947763)
 12. Machine – big forwarder (red/black, 8 wheels, heavy crane, half loaded spruce) – Dec 19 – WAITING (src ...0943eae0707d)
+13. Machine – Bell three-wheeler (white/blue) – Dec 20 – WAITING – FAULT: drawn with four wheels, not three; fix in review
+14. Machine – tracked feller-buncher (yellow, hot-saw head) – Dec 20 – WAITING
+15. Machine – processor (orange tracked carrier, harvester-style head, softwood pile) – Dec 20 – WAITING
 
 ## To do (in this order)
-13. Machine – Bell three-wheel feller (prompt written Dec 19: two big front drive wheels, one small rear steering wheel, cab mid, engine rear, short front boom with felling head; resend it)
-14. Machine – tracked feller-buncher (can reuse #2 crop if close enough)
-15. Machine – processor (tracked carrier with processing head)
 16. Machine – slasher (circular slasher deck on a trailer)
 17. Mill – hardwood sawmill with log yard (maple, oak, walnut piles)
 18. Mill – softwood stud mill with lumber stacks
@@ -46,6 +46,7 @@ Corrections use the same ~3/day ChatGPT allowance.
 
 ## Review log
 Pre-review of the 6 sale scenes (Dec 18, desk check against references; corrections not yet made). Fix in this order:
+- 13 Bell three-wheeler – FIX (high): drawn with two pairs of big wheels; a Bell tri-wheeler has two drive wheels in front and one small steering wheel at the rear.
 - 06 Walnut job – FIX (high): log ends are orange/tan; black walnut heartwood is chocolate brown with a thin ring of white sapwood. Trees have broad simple leaves; black walnut has long pinnately compound leaves (many narrow leaflets) and dark, deeply ridged diamond-pattern bark. Skidder grapple sits on a long loader-style boom; should be a grapple on a rear arch (or short swing boom) close behind the rear axle.
 - 05 Sugarbush – FIX (high): blue tubing is drawn as thick rope wrapped around trunks. Real systems: thin 5/16" lateral lines running tree to tree, short drop lines from a spout to a T on the lateral, and larger mainline pipe tied to tight high-tensile wire. Maples in late winter should be leafless (orange leaves left on some trees).
 - 04 Bottomland – FIX (medium): grapple on a long knuckle boom like a forwarder crane; make it a dual-arch grapple close behind the rear axle. Called spring but one tree has red fall leaves; make it fresh spring green. Mat crossing reads as loose boards; real timber mats are heavy hardwood timbers bolted together.
@@ -61,6 +62,6 @@ Machine notes for the remaining prompts: skidder grapples mount on the rear arti
 - Cards: /home/claude/gen is OUT OF DATE since Dec 16. Use the repo: git pull, put the JPEG in /home/claude/boardgame/art/, run python3 gen/build.py there (it picks up art automatically), commit and push. Then copy the changed cards/*.dc.html + cards/art/*.jpg into /home/claude/canvas/project, run /tmp/fit.py on them, and publish only those files + art (patch mode; list_files first for the live version; Gabe edits the canvas too). Don't send canvas.json wholesale; patch w/h with edit_version if a size changed.
 - Placed so far: all 6 sale scenes; machine-saw, machine-sskid, machine-mskid (equipment cards pick up art/machine-<id>.jpg automatically; used side gets a weathered filter).
 - Download tip: ChatGPT only keeps the images near the screen loaded. Match each image to its prompt by scrolling, then download by exact source; don't assume the last N images on the page are the newest.
-- Waiting to be saved by Gabe: loggame-10-big-grapple-skidder.png, loggame-11-small-forwarder.png, loggame-12-big-forwarder.png (downloads started Dec 19 ~9:35 AM; re-download from the chat by src suffix if they never appear). Stray mislabeled file in his Downloads: loggame-08-machine-small-cable-skidder.png (actually the medium grapple skidder) - ignore.
+- Waiting to be saved by Gabe: loggame-10-big-grapple-skidder.png, loggame-11-small-forwarder.png, loggame-12-big-forwarder.png, loggame-13-bell-three-wheeler.png, loggame-14-tracked-feller-buncher.png, loggame-15-processor.png (downloads started Dec 20 ~9:40 AM). Blob srcs change on every page load: find images by scrolling and screenshots, then elementsFromPoint. Sizes: 10=3834513, 11=4059954, 12=3951328, 13=3997220, 14=3967014, 15=3921760 bytes.
 - Computer offline: retry every 2 hours, never stop (Gabe's instruction, Dec 16).
-- Offline attempts in a row: 0 (last success: Dec 19 9:35 AM)
+- Offline attempts in a row: 0 (last success: Dec 20 9:45 AM)
